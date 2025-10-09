@@ -1,0 +1,5 @@
+commit: b41505440f7cb7ca6cbfcd9220968fce586b65d1 travis.cline@gmail.com 2025-10-09T10:33:02-07:00
+claude-code: v2.0.12
+model: claude-sonnet-4-5-20250929
+tty: $(tty)
+pid: session:
