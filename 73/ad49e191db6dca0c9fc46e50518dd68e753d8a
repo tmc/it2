@@ -1,0 +1,15 @@
+Commit: 73ad49e1
+Date: 2025-10-09
+Claude Code: v2.0.12
+Model: claude-sonnet-4-5-20250929
+TTY: not a tty
+PID: 14213
+Session: w3t1p2:DC15F8AB-30D2-45C7-9355-B06A1DB3A002
+
+Comprehensive documentation update covering:
+- Corrected plugin naming (it2@it2-core format)
+- Removed references to non-existent agents
+- Updated all installation examples
+- Fixed usage examples to only reference actual agents
+- Updated agent selection guide with plugin mappings
+- Consistent marketplace@plugin-name format throughout
