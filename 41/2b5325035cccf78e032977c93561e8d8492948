@@ -1,0 +1,7 @@
+commit: 412b5325 notify: switch to osascript for native notifications
+date: Wed Oct 15 19:53:12 PDT 2025
+claude-code-version: 2.0.14
+model: claude-haiku-4-5-20251001
+tty: not a tty
+pid: 54188
+session: w1t0p0:3B3A553B-E8BC-419F-8CB3-6EA4613E41D1
