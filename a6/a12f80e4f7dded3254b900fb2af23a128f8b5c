@@ -1,0 +1,15 @@
+Extensibility Taxonomy Definition
+
+Session: w0t0p0:5404B77F-3E4D-49D1-9C40-BC14314180B1 (5404B77F-short)
+Model: claude-sonnet-4-5-20250929
+
+Context: Original question about plugin/extension/tool confusion after
+multi-Claude architecture review. This doc provides the final taxonomy
+and migration plan.
+
+Key outcome: Clear separation of concerns
+- Plugin = External, sandboxed, optional enrichment
+- Tool = Built-in, trusted, useful utilities
+- Extension = Deprecated (eliminated ambiguity)
+
+Repository cleanup path defined: cmd/* → only main binary
