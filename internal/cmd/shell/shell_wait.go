@@ -70,7 +70,7 @@ Use this command to ensure reliable command sequencing in automation scripts.`,
 
 			// Use shorter timeout for connection
 			connectCtx, connectCancel := cmdcore.CreateContext(cmdTimeout)
-			c, err := cmdcore.ConnectClient(connectCtx)
+			c, err := cmdcore.ConnectClient(connectCtx, cmdcore.GetURL(cmd))
 			connectCancel()
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)

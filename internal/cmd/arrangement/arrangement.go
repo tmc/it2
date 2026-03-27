@@ -65,11 +65,11 @@ func runSaveCommand(cmd *cobra.Command, args []string) error {
 	name := args[0]
 	windowID, _ := cmd.Flags().GetString("window")
 
-	_, timeout, _ := cmdcore.GetFlags(cmd)
+	wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -123,11 +123,11 @@ func newRestoreCommand() *cobra.Command {
 func runRestoreCommand(cmd *cobra.Command, args []string) error {
 	name := args[0]
 
-	_, timeout, _ := cmdcore.GetFlags(cmd)
+	wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -163,11 +163,11 @@ func newListCommand() *cobra.Command {
 }
 
 func runListCommand(cmd *cobra.Command, args []string) error {
-	_, timeout, format := cmdcore.GetFlags(cmd)
+	wsURL, timeout, format := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -242,11 +242,11 @@ func runExportCommand(cmd *cobra.Command, args []string) error {
 	name := args[0]
 	filename := args[1]
 
-	_, timeout, _ := cmdcore.GetFlags(cmd)
+	wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}

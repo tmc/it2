@@ -52,13 +52,13 @@ func newListCommand() *cobra.Command {
 			$ it2 broadcast list --format yaml
 		`),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, timeout, format := cmdcore.GetFlags(cmd)
+			wsURL, timeout, format := cmdcore.GetFlags(cmd)
 			quiet, _ := cmd.Flags().GetBool("quiet")
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -110,12 +110,12 @@ func newSetCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sessionIDs := args
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -165,7 +165,7 @@ func newClearCommand() *cobra.Command {
 			$ it2 broadcast clear --force && it2 broadcast list
 		`),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 			force, _ := cmd.Flags().GetBool("force")
 
 			if !force {
@@ -181,7 +181,7 @@ func newClearCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -233,6 +233,7 @@ This ensures all sessions are ready before broadcasting.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			text := args[0]
 
+			wsURL, _, _ := cmdcore.GetFlags(cmd)
 			timeout, _ := cmd.Flags().GetDuration("timeout")
 			if timeout == 0 {
 				timeout = 60 * time.Second
@@ -241,7 +242,7 @@ This ensures all sessions are ready before broadcasting.`,
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}

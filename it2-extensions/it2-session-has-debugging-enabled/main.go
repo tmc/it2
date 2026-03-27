@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/tmc/it2/internal/client"
-	"github.com/tmc/it2/internal/cmdutil"
+	"github.com/tmc/it2/internal/cmdcore"
 	"github.com/tmc/it2/internal/connect"
 )
 
@@ -20,6 +20,7 @@ func main() {
 	var (
 		jsonOutput = flag.Bool("json", false, "Output result as JSON")
 		timeout    = flag.Duration("timeout", 5*time.Second, "Timeout for operations")
+		url        = flag.String("url", "", "iTerm2 WebSocket URL (default: ws://localhost:1912)")
 	)
 	flag.Parse()
 
@@ -32,10 +33,10 @@ func main() {
 
 	sessionID := flag.Args()[0]
 
-	ctx, cancel := cmdutil.CreateContext(*timeout)
+	ctx, cancel := cmdcore.CreateContext(*timeout)
 	defer cancel()
 
-	c, err := connect.ConnectClient(ctx)
+	c, err := connect.New(ctx, *url)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to connect: %v\n", err)
 		os.Exit(1)
@@ -105,7 +106,7 @@ func getSessionPID(ctx context.Context, c *client.Client, sessionID string) (int
 	time.Sleep(150 * time.Millisecond)
 
 	// Get the buffer to see the output
-	bufferResp, err := c.GetBuffer(ctx, sessionID, 10)
+	bufferResp, err := c.GetBufferWithStyles(ctx, sessionID, 10, false)
 	if err != nil {
 		return 0, fmt.Errorf("failed to get buffer: %w", err)
 	}

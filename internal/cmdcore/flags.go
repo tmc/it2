@@ -1,6 +1,7 @@
 package cmdcore
 
 import (
+	"os"
 	"strings"
 	"time"
 
@@ -41,6 +42,9 @@ func GetFlags(cmd *cobra.Command) (wsURL string, timeout time.Duration, format s
 
 	// Set defaults if still empty
 	if wsURL == "" {
+		wsURL = os.Getenv("ITERM2_URL")
+	}
+	if wsURL == "" {
 		wsURL = "ws://localhost:1912"
 	}
 	if timeout == 0 {
@@ -51,6 +55,13 @@ func GetFlags(cmd *cobra.Command) (wsURL string, timeout time.Duration, format s
 	}
 
 	return wsURL, timeout, format
+}
+
+// GetURL extracts the WebSocket URL from a command's flags.
+// Falls back to ITERM2_URL env var, then ws://localhost:1912.
+func GetURL(cmd *cobra.Command) string {
+	wsURL, _, _ := GetFlags(cmd)
+	return wsURL
 }
 
 // GetExtendedFlags extracts common flags plus column/sort options from a command.

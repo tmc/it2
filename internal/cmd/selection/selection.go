@@ -47,11 +47,11 @@ func runGetCommand(cmd *cobra.Command, args []string) error {
 	}
 
 	getText, _ := cmd.Flags().GetBool("text")
-	_, timeout, format := cmdcore.GetFlags(cmd)
+	wsURL, timeout, format := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -189,11 +189,11 @@ func runSetCommand(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("must specify coordinates using --range, --start/--end, or individual coordinate flags")
 	}
 
-	_, timeout, _ := cmdcore.GetFlags(cmd)
+	wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -228,11 +228,11 @@ func runClearCommand(cmd *cobra.Command, args []string) error {
 		rawSessionID = args[0]
 	}
 
-	_, timeout, _ := cmdcore.GetFlags(cmd)
+	wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}

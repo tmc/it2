@@ -38,7 +38,7 @@ func runStatusCommand(cmd *cobra.Command, args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}

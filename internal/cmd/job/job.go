@@ -37,7 +37,7 @@ func newListCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}

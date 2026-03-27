@@ -64,7 +64,7 @@ func runTagCommand(cmd *cobra.Command, args []string) error {
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 	if err != nil {
 		return fmt.Errorf("connect: %w", err)
 	}

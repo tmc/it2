@@ -63,7 +63,7 @@ func newCursorGuideShowCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -105,7 +105,7 @@ func newCursorGuideHideCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -147,7 +147,7 @@ func newCursorGuideToggleCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -203,7 +203,7 @@ func newTimestampShowCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -257,7 +257,7 @@ func newTimestampHideCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -311,7 +311,7 @@ func newTimestampToggleCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -733,7 +733,7 @@ func newPasswordManagerGetCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -787,7 +787,7 @@ func newPasswordManagerSetCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -858,7 +858,7 @@ func newSSHConnectCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -924,7 +924,7 @@ func newSSHKeyListCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -963,7 +963,7 @@ func newSSHKeyAddCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -1016,7 +1016,7 @@ func newBadgeSetCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -1070,7 +1070,7 @@ func newBadgeClearCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -1135,7 +1135,7 @@ func newTouchBarSetCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -1178,7 +1178,7 @@ func newTouchBarClearCommand() *cobra.Command {
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, cmdcore.GetURL(cmd))
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}

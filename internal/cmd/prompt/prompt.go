@@ -43,11 +43,11 @@ func newListCommand() *cobra.Command {
 				sessionID = args[0]
 			}
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -174,11 +174,11 @@ func newGetCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			promptID := args[0]
 
-			_, timeout, format := cmdcore.GetFlags(cmd)
+			wsURL, timeout, format := cmdcore.GetFlags(cmd)
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -234,14 +234,14 @@ func newMonitorCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sessionID := args[0]
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			// Create context that can be canceled but don't set timeout for monitoring
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 
 			connectCtx, connectCancel := cmdcore.CreateContext(timeout)
-			c, err := cmdcore.ConnectClient(connectCtx)
+			c, err := cmdcore.ConnectClient(connectCtx, wsURL)
 			connectCancel()
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
@@ -283,11 +283,11 @@ func newSearchCommand() *cobra.Command {
 			sessionID := args[0]
 			pattern = args[1]
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}

@@ -65,11 +65,11 @@ func newListCommand() *cobra.Command {
 			$ it2 session list -q | wc -l
 		`),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, timeout, format, columns, sortBy, sortReverse := cmdcore.GetExtendedFlags(cmd)
+			wsURL, timeout, format, columns, sortBy, sortReverse := cmdcore.GetExtendedFlags(cmd)
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}

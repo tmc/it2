@@ -43,12 +43,12 @@ func newListCommand() *cobra.Command {
 			$ it2 color preset list | wc -l
 		`),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, timeout, format := cmdcore.GetFlags(cmd)
+			wsURL, timeout, format := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -98,12 +98,12 @@ func newApplyCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			presetName := args[0]
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -168,12 +168,12 @@ func newImportCommand() *cobra.Command {
 			presetName := args[0]
 			filePath := args[1]
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -216,12 +216,12 @@ func newExportCommand() *cobra.Command {
 				filePath += ".itermcolors"
 			}
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -248,12 +248,12 @@ func newCreateCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			presetName := args[0]
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
@@ -348,12 +348,12 @@ func newDeleteCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			presetName := args[0]
 
-			_, timeout, _ := cmdcore.GetFlags(cmd)
+			wsURL, timeout, _ := cmdcore.GetFlags(cmd)
 
 			ctx, cancel := cmdcore.CreateContext(timeout)
 			defer cancel()
 
-			c, err := cmdcore.ConnectClient(ctx)
+			c, err := cmdcore.ConnectClient(ctx, wsURL)
 			if err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}

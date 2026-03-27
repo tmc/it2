@@ -59,7 +59,7 @@ func (sc *StandardCommand) ExecuteWithClient(fn func(*client.Client, context.Con
 	defer sc.cancel()
 
 	// Connect client
-	c, err := cmdcore.ConnectClient(sc.ctx)
+	c, err := cmdcore.ConnectClient(sc.ctx, sc.flags.WsURL)
 	if err != nil {
 		return cmderr.NewConnectionError(err)
 	}

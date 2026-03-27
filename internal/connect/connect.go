@@ -10,9 +10,18 @@ import (
 	"github.com/tmc/it2/internal/launcher"
 )
 
-// ConnectClient creates and connects a client with standard timeout handling
-func ConnectClient(ctx context.Context) (*client.Client, error) {
-	c := client.New("ws://localhost:1912")
+// New creates and connects a client with standard timeout handling.
+// If wsURL is non-empty, it is used directly.
+// Otherwise, falls back to ITERM2_URL env var, then ws://localhost:1912.
+func New(ctx context.Context, wsURL string) (*client.Client, error) {
+	url := wsURL
+	if url == "" {
+		url = os.Getenv("ITERM2_URL")
+	}
+	if url == "" {
+		url = "ws://localhost:1912"
+	}
+	c := client.New(url)
 	if err := c.Connect(ctx); err != nil {
 		// Check if connection failed due to iTerm2 not running
 		if isConnectionRefused(err) {
@@ -27,7 +36,7 @@ func ConnectClient(ctx context.Context) (*client.Client, error) {
 				}
 
 				// Try connecting again after launching
-				c = client.New("ws://localhost:1912")
+				c = client.New(url)
 				if err := c.Connect(ctx); err != nil {
 					return nil, fmt.Errorf("failed to connect after launching iTerm2: %w", err)
 				}

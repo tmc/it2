@@ -37,11 +37,11 @@ func newShowCommand() *cobra.Command {
 }
 
 func runShowCommand(cmd *cobra.Command, args []string) error {
-	_, timeout, format := cmdcore.GetFlags(cmd)
+	wsURL, timeout, format := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -73,11 +73,11 @@ func newConfirmCommand() *cobra.Command {
 }
 
 func runConfirmCommand(cmd *cobra.Command, args []string) error {
-	_, timeout, format := cmdcore.GetFlags(cmd)
+	wsURL, timeout, format := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
@@ -111,11 +111,11 @@ func newInputCommand() *cobra.Command {
 }
 
 func runInputCommand(cmd *cobra.Command, args []string) error {
-	_, timeout, format := cmdcore.GetFlags(cmd)
+	wsURL, timeout, format := cmdcore.GetFlags(cmd)
 	ctx, cancel := cmdcore.CreateContext(timeout)
 	defer cancel()
 
-	c, err := cmdcore.ConnectClient(ctx)
+	c, err := cmdcore.ConnectClient(ctx, wsURL)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
