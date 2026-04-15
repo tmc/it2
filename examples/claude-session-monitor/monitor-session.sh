@@ -120,6 +120,45 @@ cleanup() {
 
 trap cleanup EXIT SIGINT SIGTERM
 
+# Pre-send verification: re-check the screen right before sending text.
+# This closes the race window where a user starts typing between the
+# initial screen read and the actual send-text call.
+# Returns 0 if safe to send, 1 if session is no longer idle.
+verify_safe_to_send() {
+    local fresh_screen
+    fresh_screen=$(it2 session get-screen "$SESSION_ID" 2>/dev/null) || return 1
+
+    # Check for active work indicators on full screen
+    if echo "$fresh_screen" | grep -qE "✳|✽|✶|✢|Compacting conversation"; then
+        log_action "ABORT_SEND" "Activity detected on re-check (spinner/compacting)" "$YELLOW"
+        return 1
+    fi
+
+    # Check recent lines for work indicators
+    local fresh_recent
+    fresh_recent=$(echo "$fresh_screen" | tail -15)
+    if echo "$fresh_recent" | grep -qE "\besc to interrupt\b|ctrl\+t to hide|Sketching|Generating|Working"; then
+        log_action "ABORT_SEND" "Activity detected on re-check (work indicator)" "$YELLOW"
+        return 1
+    fi
+
+    # Check if user has started typing (text after prompt)
+    local fresh_last_lines
+    fresh_last_lines=$(echo "$fresh_screen" | tail -5)
+    local fresh_partial
+    fresh_partial=$(get_partial_text "$fresh_screen")
+    if [ -n "$fresh_partial" ]; then
+        log_action "ABORT_SEND" "User typing detected on re-check: '$fresh_partial'" "$YELLOW"
+        return 1
+    fi
+    if echo "$fresh_last_lines" | grep -qE "^>[[:space:]]+[^[:space:]]"; then
+        log_action "ABORT_SEND" "User input detected on re-check" "$YELLOW"
+        return 1
+    fi
+
+    return 0  # Safe to send
+}
+
 # Function to detect Claude approval modals
 detect_approval_modal() {
     local content="$1"
@@ -343,12 +382,14 @@ while true; do
 
     # Priority 0: Check for active work indicators FIRST - don't interrupt active sessions
     # "esc to interrupt" is the most reliable indicator that Claude Code is actively working
-    # Check last 15 lines to catch spinners above todo lists
+    # Check FULL screen for unambiguous activity indicators (spinners, Compacting) since
+    # long todo lists can push the spinner line beyond tail -15 reach.
+    # Check last 15 lines only for patterns that might false-positive against scrollback.
     RECENT_LINES=$(echo "$CURRENT_CONTENT" | tail -15)
     # Note: "esc to interrupt" pattern must NOT match menu options like "(esc)" in choice dialogs
-    # Use word boundary \b or require it to be a complete phrase
     # Note: ⏺ removed - it's a UI marker shown in command previews, not an activity indicator
-    if echo "$RECENT_LINES" | grep -qE "\besc to interrupt\b|ctrl\+t to hide|Sketching|Generating|Working|✳|✽|✶|✢"; then
+    if echo "$CURRENT_CONTENT" | grep -qE "✳|✽|✶|✢|Compacting conversation" || \
+       echo "$RECENT_LINES" | grep -qE "\besc to interrupt\b|ctrl\+t to hide|Sketching|Generating|Working"; then
         log_action "SKIP" "Session has active work - skipping all interventions" "$BLUE"
         sleep $MONITOR_INTERVAL
         continue
@@ -477,13 +518,17 @@ while true; do
        echo "$CURRENT_CONTENT" | grep -qE "^>[[:space:]]*$|────────────" && \
        [ $TIME_SINCE_AUTO_CONTINUE -ge $AUTO_CONTINUE_INTERVAL ]; then
         # Check if session appears idle (no active work indicators)
-        # Use RECENT_CONTENT (tail -20) and check for ALL active work patterns
-        if ! echo "$RECENT_CONTENT" | grep -qE "esc to interrupt|ctrl\+t to hide|Sketching|Generating|Working|Thinking|Waiting|Running|✳|✽|✶|✢|∴"; then
-            log_action "AUTO_CONTINUE" "Active todos detected, sending 'continue' (${TIME_SINCE_AUTO_CONTINUE}s since last)" "$GREEN"
-            it2 session send-text "$SESSION_ID" --send-cr=false "continue"
-            it2 session send-key "$SESSION_ID" enter
-            LAST_AUTO_CONTINUE_TIME=$CURRENT_TIME
-            LAST_ACTION_TIME=$CURRENT_TIME
+        # Check FULL screen for spinners/Compacting (long todo lists push them beyond tail reach)
+        # Check RECENT_CONTENT only for patterns that might false-positive against scrollback
+        if ! echo "$CURRENT_CONTENT" | grep -qE "✳|✽|✶|✢|Compacting conversation" && \
+           ! echo "$RECENT_CONTENT" | grep -qE "esc to interrupt|ctrl\+t to hide|Sketching|Generating|Working|Thinking|Waiting|Running|∴"; then
+            if verify_safe_to_send; then
+                log_action "AUTO_CONTINUE" "Active todos detected, sending 'continue' (${TIME_SINCE_AUTO_CONTINUE}s since last)" "$GREEN"
+                it2 session send-text "$SESSION_ID" --send-cr=false "continue"
+                it2 session send-key "$SESSION_ID" enter
+                LAST_AUTO_CONTINUE_TIME=$CURRENT_TIME
+                LAST_ACTION_TIME=$CURRENT_TIME
+            fi
             sleep $MONITOR_INTERVAL
             continue
         fi
@@ -498,27 +543,33 @@ while true; do
     # Check for inefficient polling
     if echo "$CURRENT_CONTENT" | grep -qE "sleep [0-9]+.*sleep [0-9]+" && \
        echo "$CURRENT_CONTENT" | grep -q "Monitor.*progress"; then
-        log_action "POLLING" "Detected inefficient polling - suggesting better approach" "$YELLOW"
-        it2 session send-text "$SESSION_ID" --send-cr=false "Instead of manual sleep polling, let me set up systematic milestone-based monitoring."
-        it2 session send-key "$SESSION_ID" enter
-        LAST_ACTION_TIME=$CURRENT_TIME
+        if verify_safe_to_send; then
+            log_action "POLLING" "Detected inefficient polling - suggesting better approach" "$YELLOW"
+            it2 session send-text "$SESSION_ID" --send-cr=false "Instead of manual sleep polling, let me set up systematic milestone-based monitoring."
+            it2 session send-key "$SESSION_ID" enter
+            LAST_ACTION_TIME=$CURRENT_TIME
+        fi
 
     # Check for vague todos
     elif echo "$CURRENT_CONTENT" | grep -qE "(☐|◻) Monitor.*progress" && \
          ! echo "$CURRENT_CONTENT" | grep -qE "(☐|◻).*Phase|(☐|◻).*completion|(☐|◻).*milestone" && \
          echo "$CURRENT_CONTENT" | grep -qE "^>[[:space:]]*$"; then
-        log_action "TODOS" "Detected vague monitoring todos - suggesting milestones" "$CYAN"
-        it2 session send-text "$SESSION_ID" --send-cr=false "Let me break down monitoring into specific milestones: Phase 1, Phase 2, Phase 3 completion."
-        it2 session send-key "$SESSION_ID" enter
-        LAST_ACTION_TIME=$CURRENT_TIME
+        if verify_safe_to_send; then
+            log_action "TODOS" "Detected vague monitoring todos - suggesting milestones" "$CYAN"
+            it2 session send-text "$SESSION_ID" --send-cr=false "Let me break down monitoring into specific milestones: Phase 1, Phase 2, Phase 3 completion."
+            it2 session send-key "$SESSION_ID" enter
+            LAST_ACTION_TIME=$CURRENT_TIME
+        fi
 
     # Check for API/tool failure errors - these need immediate recovery
     elif echo "$CURRENT_CONTENT" | grep -qE "API Error:|tool_use.*without.*tool_result|catastrophic.*failure"; then
         if echo "$CURRENT_CONTENT" | grep -qE "^>[[:space:]]*$"; then
-            log_action "TOOL_FAILURE" "Detected API/tool failure - sending continue to recover" "$RED"
-            it2 session send-text "$SESSION_ID" --send-cr=false "continue"
-            it2 session send-key "$SESSION_ID" enter
-            LAST_ACTION_TIME=$CURRENT_TIME
+            if verify_safe_to_send; then
+                log_action "TOOL_FAILURE" "Detected API/tool failure - sending continue to recover" "$RED"
+                it2 session send-text "$SESSION_ID" --send-cr=false "continue"
+                it2 session send-key "$SESSION_ID" enter
+                LAST_ACTION_TIME=$CURRENT_TIME
+            fi
         fi
 
     # Check for stuck session with todos (with safety checks)
@@ -535,10 +586,12 @@ while true; do
         elif echo "$RECENT_CONTENT" | grep -qE "^Error:|^ERROR:|^Failed:|^FAILED:|^Fatal:|^FATAL:|Traceback|Exception|panic:|runtime error|segmentation fault|core dumped|command not found|permission denied|No such file|cannot find|unable to|compilation failed"; then
             # Unless it's an API error which we want to recover from
             if echo "$RECENT_CONTENT" | grep -qE "API Error:|tool_use.*without.*tool_result"; then
-                log_action "CONTINUE" "API error detected with todos - sending continue to recover" "$YELLOW"
-                it2 session send-text "$SESSION_ID" --send-cr=false "continue"
-                it2 session send-key "$SESSION_ID" enter
-                LAST_ACTION_TIME=$CURRENT_TIME
+                if verify_safe_to_send; then
+                    log_action "CONTINUE" "API error detected with todos - sending continue to recover" "$YELLOW"
+                    it2 session send-text "$SESSION_ID" --send-cr=false "continue"
+                    it2 session send-key "$SESSION_ID" enter
+                    LAST_ACTION_TIME=$CURRENT_TIME
+                fi
             else
                 log_action "SAFETY" "Session has actual errors - NOT sending continue (safety)" "$RED"
             fi
@@ -549,10 +602,12 @@ while true; do
         elif [ $TIME_SINCE_LAST -lt 60 ]; then
             log_action "WAIT" "Not idle long enough (${TIME_SINCE_LAST}s < 60s) - waiting" "$YELLOW"
         else
-            log_action "CONTINUE" "Detected stuck session with todos (idle ${TIME_SINCE_LAST}s) - sending continue" "$GREEN"
-            it2 session send-text "$SESSION_ID" --send-cr=false "continue"
-            it2 session send-key "$SESSION_ID" enter
-            LAST_ACTION_TIME=$CURRENT_TIME
+            if verify_safe_to_send; then
+                log_action "CONTINUE" "Detected stuck session with todos (idle ${TIME_SINCE_LAST}s) - sending continue" "$GREEN"
+                it2 session send-text "$SESSION_ID" --send-cr=false "continue"
+                it2 session send-key "$SESSION_ID" enter
+                LAST_ACTION_TIME=$CURRENT_TIME
+            fi
         fi
 
     # Check for stuck on same content (but not if user is typing)
@@ -577,9 +632,11 @@ while true; do
         elif echo "$LAST_LINES" | grep -qE "^>[[:space:]]*$|────────────" && ! echo "$CURRENT_CONTENT" | grep -qE "☐|◻"; then
             log_action "WAITING" "Active input prompt detected (no todos) - not sending Enter" "$CYAN"
         else
-            log_action "STUCK" "Content unchanged for 60s - sending Enter" "$YELLOW"
-            it2 session send-key "$SESSION_ID" enter
-            LAST_ACTION_TIME=$CURRENT_TIME
+            if verify_safe_to_send; then
+                log_action "STUCK" "Content unchanged for 60s - sending Enter" "$YELLOW"
+                it2 session send-key "$SESSION_ID" enter
+                LAST_ACTION_TIME=$CURRENT_TIME
+            fi
         fi
     fi
 
