@@ -121,7 +121,7 @@ cat /tmp/session_groups.json | jq -c '.[]' | while read -r group; do
         sid="${sessions[$i]}"
         echo "Moving session $i: $sid to vertical split with $anchor"
 
-        it2 session move "$sid" "$anchor" --vertical --quiet || {
+        it2 session move --timeout=10s "$sid" "$anchor" --vertical --quiet || {
             echo "Warning: Failed to move $sid, continuing..."
         }
     done
