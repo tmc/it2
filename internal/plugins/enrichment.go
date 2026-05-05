@@ -2,7 +2,9 @@ package plugins
 
 import (
 	"context"
+	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -77,15 +79,24 @@ func FilterEnrichersByPattern(enrichers []SessionEnricher, pattern *regexp.Regex
 	return filtered
 }
 
+// getPluginConcurrency returns the maximum number of plugin executions to run at once.
+func getPluginConcurrency() int {
+	if n := os.Getenv("IT2_PLUGIN_CONCURRENCY"); n != "" {
+		if v, err := strconv.Atoi(n); err == nil && v > 0 {
+			return v
+		}
+	}
+	return 4
+}
+
 // EnrichSessionsParallel runs plugins concurrently for each session and collects results.
-// It limits concurrency to prevent overwhelming the system (max 20 concurrent executions).
+// It limits concurrency to prevent overwhelming iTerm2 and the local machine.
 func EnrichSessionsParallel(ctx context.Context, sessions []*client.SessionInfo, enrichers []SessionEnricher) {
 	if len(enrichers) == 0 {
 		return
 	}
 
-	// Create a semaphore to limit concurrency (max 20 concurrent plugin executions)
-	semaphore := make(chan struct{}, 20)
+	semaphore := make(chan struct{}, getPluginConcurrency())
 
 	// Use a WaitGroup to wait for all goroutines
 	var wg sync.WaitGroup
@@ -112,8 +123,14 @@ func EnrichSessionsParallel(ctx context.Context, sessions []*client.SessionInfo,
 			go func(sm *sessionMutex, enr SessionEnricher) {
 				defer wg.Done()
 
-				// Acquire semaphore to limit concurrency
-				semaphore <- struct{}{}
+				if ctx.Err() != nil {
+					return
+				}
+				select {
+				case semaphore <- struct{}{}:
+				case <-ctx.Done():
+					return
+				}
 				defer func() { <-semaphore }()
 
 				// Execute the enricher
