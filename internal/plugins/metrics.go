@@ -11,12 +11,13 @@ import (
 
 // PluginMetrics tracks execution statistics for a single plugin
 type PluginMetrics struct {
-	Name           string        `json:"name"`
-	Type           string        `json:"type,omitempty"`
-	ExecutionCount int           `json:"execution_count"`
-	TotalDuration  time.Duration `json:"total_duration"`
-	Durations      []int64       `json:"durations"` // Microseconds for compact storage
-	LastExecuted   time.Time     `json:"last_executed"`
+	Name           string         `json:"name"`
+	Type           string         `json:"type,omitempty"`
+	ExecutionCount int            `json:"execution_count"`
+	StatusCounts   map[string]int `json:"status_counts,omitempty"`
+	TotalDuration  time.Duration  `json:"total_duration"`
+	Durations      []int64        `json:"durations"` // Microseconds for compact storage
+	LastExecuted   time.Time      `json:"last_executed"`
 }
 
 // MetricsStore manages plugin execution metrics
@@ -55,6 +56,11 @@ func GetMetricsStore() *MetricsStore {
 
 // RecordExecution records a plugin execution with its duration
 func (s *MetricsStore) RecordExecution(pluginName, pluginType string, duration time.Duration) {
+	s.RecordExecutionStatus(pluginName, pluginType, duration, "ok")
+}
+
+// RecordExecutionStatus records a plugin execution with its duration and outcome.
+func (s *MetricsStore) RecordExecutionStatus(pluginName, pluginType string, duration time.Duration, status string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -63,9 +69,10 @@ func (s *MetricsStore) RecordExecution(pluginName, pluginType string, duration t
 	m, exists := s.metrics[key]
 	if !exists {
 		m = &PluginMetrics{
-			Name:      pluginName,
-			Type:      pluginType,
-			Durations: make([]int64, 0, 100),
+			Name:         pluginName,
+			Type:         pluginType,
+			StatusCounts: make(map[string]int),
+			Durations:    make([]int64, 0, 100),
 		}
 		s.metrics[key] = m
 	}
@@ -74,6 +81,10 @@ func (s *MetricsStore) RecordExecution(pluginName, pluginType string, duration t
 		m.Type = pluginType
 	}
 	m.ExecutionCount++
+	if m.StatusCounts == nil {
+		m.StatusCounts = make(map[string]int)
+	}
+	m.StatusCounts[status]++
 	m.TotalDuration += duration
 	m.LastExecuted = time.Now()
 

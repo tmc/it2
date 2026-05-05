@@ -200,13 +200,27 @@ func getPluginDeadline() time.Duration {
 	return 5 * time.Second // Default deadline
 }
 
+func pluginStatus(ctx context.Context, err error) string {
+	if ctx.Err() == context.DeadlineExceeded {
+		return "timeout"
+	}
+	if ctx.Err() == context.Canceled {
+		return "canceled"
+	}
+	if err != nil {
+		return "error"
+	}
+	return "ok"
+}
+
 // EnrichSession runs the executable with the session ID and parses the output
 func (p *ExecPlugin) EnrichSession(ctx context.Context, session *client.SessionInfo) (map[string]interface{}, error) {
 	// Record execution start time
 	start := time.Now()
+	status := "ok"
 	defer func() {
 		duration := time.Since(start)
-		GetMetricsStore().RecordExecution(p.name, string(p.pluginType), duration)
+		GetMetricsStore().RecordExecutionStatus(p.name, string(p.pluginType), duration, status)
 	}()
 
 	// Use configurable deadline for plugin execution
@@ -218,7 +232,7 @@ func (p *ExecPlugin) EnrichSession(ctx context.Context, session *client.SessionI
 	if session.SessionName != "" {
 		args = append(args, session.SessionName)
 	}
-	cmd := exec.CommandContext(pluginCtx, p.executable, args...)
+	cmd := newPluginCommand(p.executable, args...)
 	setupPluginEnv(cmd)
 
 	// prepare input
@@ -229,8 +243,9 @@ func (p *ExecPlugin) EnrichSession(ctx context.Context, session *client.SessionI
 	inputBytes, _ := json.Marshal(input)
 	cmd.Stdin = bytes.NewReader(inputBytes)
 
-	stdout, stderr, err := runPlugin(cmd)
+	stdout, stderr, err := runPlugin(pluginCtx, cmd)
 	if err != nil {
+		status = pluginStatus(pluginCtx, err)
 		if len(stderr) > 0 {
 			fmt.Fprintf(os.Stderr, "plugin %s: %s\n", p.name, stderr)
 		}
@@ -251,8 +266,9 @@ func (p *ExecPlugin) EnrichSession(ctx context.Context, session *client.SessionI
 func (p *ExecPlugin) EnrichTab(ctx context.Context, tab *formatting.TabInfo) (map[string]interface{}, error) {
 	// Record execution metrics
 	start := time.Now()
+	status := "ok"
 	defer func() {
-		GetMetricsStore().RecordExecution(p.name, string(p.pluginType), time.Since(start))
+		GetMetricsStore().RecordExecutionStatus(p.name, string(p.pluginType), time.Since(start), status)
 	}()
 
 	// Use configurable deadline for plugin execution
@@ -264,7 +280,7 @@ func (p *ExecPlugin) EnrichTab(ctx context.Context, tab *formatting.TabInfo) (ma
 	if tab.Title != "" {
 		args = append(args, tab.Title)
 	}
-	cmd := exec.CommandContext(pluginCtx, p.executable, args...)
+	cmd := newPluginCommand(p.executable, args...)
 	setupPluginEnv(cmd)
 
 	input := struct {
@@ -279,8 +295,9 @@ func (p *ExecPlugin) EnrichTab(ctx context.Context, tab *formatting.TabInfo) (ma
 	inputBytes, _ := json.Marshal(input)
 	cmd.Stdin = bytes.NewReader(inputBytes)
 
-	stdout, stderr, err := runPlugin(cmd)
+	stdout, stderr, err := runPlugin(pluginCtx, cmd)
 	if err != nil {
+		status = pluginStatus(pluginCtx, err)
 		if len(stderr) > 0 {
 			fmt.Fprintf(os.Stderr, "plugin %s: %s\n", p.name, stderr)
 		}
@@ -301,8 +318,9 @@ func (p *ExecPlugin) EnrichTab(ctx context.Context, tab *formatting.TabInfo) (ma
 func (p *ExecPlugin) EnrichWindow(ctx context.Context, window *client.WindowInfo) (map[string]interface{}, error) {
 	// Record execution metrics
 	start := time.Now()
+	status := "ok"
 	defer func() {
-		GetMetricsStore().RecordExecution(p.name, string(p.pluginType), time.Since(start))
+		GetMetricsStore().RecordExecutionStatus(p.name, string(p.pluginType), time.Since(start), status)
 	}()
 
 	// Use configurable deadline for plugin execution
@@ -314,7 +332,7 @@ func (p *ExecPlugin) EnrichWindow(ctx context.Context, window *client.WindowInfo
 	if window.Title != "" {
 		args = append(args, window.Title)
 	}
-	cmd := exec.CommandContext(pluginCtx, p.executable, args...)
+	cmd := newPluginCommand(p.executable, args...)
 	setupPluginEnv(cmd)
 
 	input := struct {
@@ -327,8 +345,9 @@ func (p *ExecPlugin) EnrichWindow(ctx context.Context, window *client.WindowInfo
 	inputBytes, _ := json.Marshal(input)
 	cmd.Stdin = bytes.NewReader(inputBytes)
 
-	stdout, stderr, err := runPlugin(cmd)
+	stdout, stderr, err := runPlugin(pluginCtx, cmd)
 	if err != nil {
+		status = pluginStatus(pluginCtx, err)
 		if len(stderr) > 0 {
 			fmt.Fprintf(os.Stderr, "plugin %s: %s\n", p.name, stderr)
 		}
@@ -349,8 +368,9 @@ func (p *ExecPlugin) EnrichWindow(ctx context.Context, window *client.WindowInfo
 func (p *ExecPlugin) EnrichProcess(ctx context.Context, sessionID string, pid int) (map[string]interface{}, error) {
 	// Record execution metrics
 	start := time.Now()
+	status := "ok"
 	defer func() {
-		GetMetricsStore().RecordExecution(p.name, string(p.pluginType), time.Since(start))
+		GetMetricsStore().RecordExecutionStatus(p.name, string(p.pluginType), time.Since(start), status)
 	}()
 
 	// Use configurable deadline for plugin execution
@@ -359,7 +379,7 @@ func (p *ExecPlugin) EnrichProcess(ctx context.Context, sessionID string, pid in
 
 	// Pass session ID and PID as arguments
 	args := []string{sessionID, fmt.Sprintf("%d", pid)}
-	cmd := exec.CommandContext(pluginCtx, p.executable, args...)
+	cmd := newPluginCommand(p.executable, args...)
 	setupPluginEnv(cmd)
 
 	input := struct {
@@ -372,8 +392,9 @@ func (p *ExecPlugin) EnrichProcess(ctx context.Context, sessionID string, pid in
 	inputBytes, _ := json.Marshal(input)
 	cmd.Stdin = bytes.NewReader(inputBytes)
 
-	stdout, stderr, err := runPlugin(cmd)
+	stdout, stderr, err := runPlugin(pluginCtx, cmd)
 	if err != nil {
+		status = pluginStatus(pluginCtx, err)
 		if len(stderr) > 0 {
 			fmt.Fprintf(os.Stderr, "plugin %s: %s\n", p.name, stderr)
 		}
@@ -388,16 +409,6 @@ func (p *ExecPlugin) EnrichProcess(ctx context.Context, sessionID string, pid in
 	return map[string]interface{}{
 		p.name: result,
 	}, nil
-}
-
-// runPlugin executes the command and returns stdout and stderr separately.
-// This avoids the CombinedOutput bug where stderr warnings corrupt JSON on stdout.
-func runPlugin(cmd *exec.Cmd) (stdout, stderr []byte, err error) {
-	var outBuf, errBuf bytes.Buffer
-	cmd.Stdout = &outBuf
-	cmd.Stderr = &errBuf
-	err = cmd.Run()
-	return outBuf.Bytes(), errBuf.Bytes(), err
 }
 
 // StartMonitoring starts monitoring for events from the plugin

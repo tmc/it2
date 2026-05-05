@@ -71,11 +71,12 @@ func (c *ExecPreConditionChecker) Description() string {
 
 // Check runs the executable and interprets the result
 func (c *ExecPreConditionChecker) Check(ctx context.Context, args []string) (PreConditionResult, error) {
-	cmd := exec.CommandContext(ctx, c.executable, args...)
-	output, err := cmd.CombinedOutput()
+	cmd := newPluginCommand(c.executable, args...)
+	output, stderr, err := runPlugin(ctx, cmd)
 
 	// Trim the output
 	outputStr := strings.TrimSpace(string(output))
+	stderrStr := strings.TrimSpace(string(stderr))
 
 	// Check if the command execution failed
 	if err != nil {
@@ -88,12 +89,22 @@ func (c *ExecPreConditionChecker) Check(ctx context.Context, args []string) (Pre
 			}, nil
 		}
 
-		// Command failed - this is treated as condition not met
+		// Command failed - this is treated as condition not met.
+		detail := outputStr
+		if stderrStr != "" {
+			if detail != "" {
+				detail += ": "
+			}
+			detail += stderrStr
+		}
 		return PreConditionResult{
 			Success: false,
-			Message: fmt.Sprintf("Pre-condition '%s' not met: %s", c.name, outputStr),
+			Message: fmt.Sprintf("Pre-condition '%s' not met: %s", c.name, detail),
 			Error:   nil, // Not an error in the check itself, just condition not met
 		}, nil
+	}
+	if stderrStr != "" {
+		fmt.Fprintf(os.Stderr, "pre-condition %s: %s\n", c.name, stderrStr)
 	}
 
 	// Interpret the output
