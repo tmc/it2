@@ -167,7 +167,8 @@ func (c *Client) connectUnixSocket(ctx context.Context, socketPath string) error
 	dialer := websocket.Dialer{
 		HandshakeTimeout: 10 * time.Second,
 		NetDialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			return net.Dial("unix", socketPath)
+			var d net.Dialer
+			return d.DialContext(ctx, "unix", socketPath)
 		},
 		Subprotocols: []string{"api.iterm2.com"},
 	}
@@ -346,13 +347,26 @@ func (c *Client) SendRequest(ctx context.Context, msg *pb.ClientOriginatedMessag
 
 	data, err := protobuf.Marshal(msg)
 	if err != nil {
+		c.forgetRequest(requestID)
 		return nil, fmt.Errorf("marshal error: %w", err)
 	}
 
+	if err := ctx.Err(); err != nil {
+		c.forgetRequest(requestID)
+		return nil, err
+	}
+
 	c.writeMu.Lock()
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = c.conn.SetWriteDeadline(deadline)
+	} else {
+		_ = c.conn.SetWriteDeadline(time.Time{})
+	}
 	err = c.conn.WriteMessage(websocket.BinaryMessage, data)
+	_ = c.conn.SetWriteDeadline(time.Time{})
 	c.writeMu.Unlock()
 	if err != nil {
+		c.forgetRequest(requestID)
 		return nil, fmt.Errorf("write error: %w", err)
 	}
 
@@ -360,10 +374,21 @@ func (c *Client) SendRequest(ctx context.Context, msg *pb.ClientOriginatedMessag
 	case response := <-responseChan:
 		return response, nil
 	case <-ctx.Done():
-		c.mu.Lock()
-		delete(c.pending, requestID)
-		c.mu.Unlock()
+		c.forgetRequest(requestID)
+		c.closeConnection()
 		return nil, ctx.Err()
+	}
+}
+
+func (c *Client) forgetRequest(requestID int64) {
+	c.mu.Lock()
+	delete(c.pending, requestID)
+	c.mu.Unlock()
+}
+
+func (c *Client) closeConnection() {
+	if c.conn != nil {
+		_ = c.conn.Close()
 	}
 }
 

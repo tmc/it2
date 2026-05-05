@@ -120,6 +120,24 @@ func TestCloseClient(t *testing.T) {
 	}
 }
 
+func TestCloseConnectionDoesNotWaitForWriter(t *testing.T) {
+	c := New("ws://localhost:1912")
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+
+	done := make(chan struct{})
+	go func() {
+		c.closeConnection()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("closeConnection blocked on write mutex")
+	}
+}
+
 func TestSendRequestContextCancelled(t *testing.T) {
 	c := New("ws://localhost:1912")
 
