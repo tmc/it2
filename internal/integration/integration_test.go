@@ -49,6 +49,9 @@ func TestIt2Binary(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := exec.Command("../../it2-test", tt.args...)
+			if tt.name == "auth check" {
+				cmd.Env = append(os.Environ(), "ITERM2_COOKIE=test-cookie")
+			}
 			output, err := cmd.CombinedOutput()
 
 			if (err != nil) != tt.wantErr {
@@ -139,6 +142,7 @@ func TestFormatOptions(t *testing.T) {
 	for _, format := range formats {
 		t.Run("format_"+format, func(t *testing.T) {
 			cmd := exec.Command("../../it2-test", "auth", "check", "--format", format)
+			cmd.Env = append(os.Environ(), "ITERM2_COOKIE=test-cookie")
 			output, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Errorf("Format %s failed: %v\nOutput: %s", format, err, output)
