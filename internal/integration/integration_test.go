@@ -111,20 +111,28 @@ func TestJSONOutput(t *testing.T) {
 		t.Skip("Skipping iTerm2 integration test - not running in iTerm2")
 	}
 
+	// Capture stdout and stderr separately: --format json writes the payload
+	// to stdout, while hint banners and diagnostics go to stderr. Merging them
+	// (CombinedOutput) would fold a stderr hint banner into the JSON and fail
+	// to parse, even though stdout alone is valid.
 	cmd := exec.Command("go", "run", "../../cmd/it2", "session", "list", "--format", "json")
-	output, err := cmd.CombinedOutput()
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
 	if err != nil {
 		// If auth fails, that's okay for testing
-		if strings.Contains(string(output), "authentication") {
+		if strings.Contains(stderr.String(), "authentication") || strings.Contains(stdout.String(), "authentication") {
 			t.Skip("Skipping - authentication not configured")
 		}
-		t.Fatalf("Failed to run command: %v\nOutput: %s", err, output)
+		t.Fatalf("Failed to run command: %v\nStdout: %s\nStderr: %s", err, stdout.String(), stderr.String())
 	}
 
-	// Try to parse as JSON
+	// Only stdout carries the structured payload; stderr diagnostics must not
+	// be part of it.
 	var result []interface{}
-	if err := json.Unmarshal(output, &result); err != nil {
-		t.Errorf("Output is not valid JSON: %v\nOutput: %s", err, output)
+	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+		t.Errorf("stdout is not valid JSON: %v\nStdout: %s\nStderr: %s", err, stdout.String(), stderr.String())
 	}
 }
 
