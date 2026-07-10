@@ -628,3 +628,17 @@ func TestResolveTerminator(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSendTextInputFromStdin(t *testing.T) {
+	cmd := newSendTextCommand()
+	input, err := parseSendTextInputFrom(cmd, []string{"E0D2", "-"}, strings.NewReader("\r"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if input.rawSessionID != "E0D2" {
+		t.Errorf("rawSessionID = %q, want E0D2", input.rawSessionID)
+	}
+	if input.text != "\r" {
+		t.Errorf("text = %q, want \\r", input.text)
+	}
+}

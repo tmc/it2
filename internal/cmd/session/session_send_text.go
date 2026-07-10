@@ -681,7 +681,7 @@ If you see "⚠ Text partially delivered" warnings:
 			$ it2 session send-text 7AA9 -f file.txt
 
 			# Send from stdin
-			$ echo 'hello world' | it2 session send-text 7AA9 -f -
+			$ printf '\\r' | it2 session send-text 7AA9 -
 
 			# Send escape character (for vim, etc.)
 			$ it2 session send-text 7AA9 $'\x1b'
@@ -852,6 +852,10 @@ func resolveTerminator(cmd *cobra.Command) (string, error) {
 }
 
 func parseSendTextInput(cmd *cobra.Command, args []string) (sendTextInput, error) {
+	return parseSendTextInputFrom(cmd, args, os.Stdin)
+}
+
+func parseSendTextInputFrom(cmd *cobra.Command, args []string, stdin io.Reader) (sendTextInput, error) {
 	var input sendTextInput
 
 	// Session ID is always required as first argument
@@ -867,7 +871,7 @@ func parseSendTextInput(cmd *cobra.Command, args []string) (sendTextInput, error
 	case file != "":
 		var reader io.Reader
 		if file == "-" {
-			reader = os.Stdin
+			reader = stdin
 		} else {
 			f, err := os.Open(file)
 			if err != nil {
@@ -886,7 +890,15 @@ func parseSendTextInput(cmd *cobra.Command, args []string) (sendTextInput, error
 		if len(args) < 2 {
 			return input, fmt.Errorf("text argument is required when not using -f/--file flag")
 		}
-		input.text = args[1]
+		if args[1] == "-" {
+			textBytes, err := io.ReadAll(stdin)
+			if err != nil {
+				return input, fmt.Errorf("failed to read input: %w", err)
+			}
+			input.text = string(textBytes)
+		} else {
+			input.text = args[1]
+		}
 	}
 
 	return input, nil
