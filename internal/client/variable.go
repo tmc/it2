@@ -2,10 +2,30 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"sort"
 
 	pb "github.com/tmc/it2/proto"
 )
+
+// setVariableScope sets the scope oneof on a VariableRequest. Session ids are
+// normalized so callers may pass a bare UUID or the $ITERM_SESSION_ID form.
+func setVariableScope(req *pb.VariableRequest, scope, id string) error {
+	switch scope {
+	case "session":
+		req.Scope = &pb.VariableRequest_SessionId{SessionId: NormalizeSessionID(id)}
+	case "tab":
+		req.Scope = &pb.VariableRequest_TabId{TabId: id}
+	case "window":
+		req.Scope = &pb.VariableRequest_WindowId{WindowId: id}
+	case "app":
+		req.Scope = &pb.VariableRequest_App{App: true}
+	default:
+		return fmt.Errorf("invalid scope: %s (must be session, tab, window, or app)", scope)
+	}
+	return nil
+}
 
 // formatVariableError converts VariableResponse_Status to a descriptive error
 func formatVariableError(status pb.VariableResponse_Status) error {
@@ -34,28 +54,8 @@ func (c *Client) GetVariableWithScope(ctx context.Context, scope string, id stri
 	req := &pb.VariableRequest{
 		Get: []string{name},
 	}
-
-	// Set scope based on type
-	switch scope {
-	case "session":
-		normalizedID := NormalizeSessionID(id)
-		req.Scope = &pb.VariableRequest_SessionId{
-			SessionId: normalizedID,
-		}
-	case "tab":
-		req.Scope = &pb.VariableRequest_TabId{
-			TabId: id,
-		}
-	case "window":
-		req.Scope = &pb.VariableRequest_WindowId{
-			WindowId: id,
-		}
-	case "app":
-		req.Scope = &pb.VariableRequest_App{
-			App: true,
-		}
-	default:
-		return "", fmt.Errorf("invalid scope: %s (must be session, tab, window, or app)", scope)
+	if err := setVariableScope(req, scope, id); err != nil {
+		return "", err
 	}
 
 	msg := &pb.ClientOriginatedMessage{
@@ -90,28 +90,8 @@ func (c *Client) GetMultipleVariablesWithScope(ctx context.Context, scope string
 	req := &pb.VariableRequest{
 		Get: names,
 	}
-
-	// Set scope based on type
-	switch scope {
-	case "session":
-		normalizedID := NormalizeSessionID(id)
-		req.Scope = &pb.VariableRequest_SessionId{
-			SessionId: normalizedID,
-		}
-	case "tab":
-		req.Scope = &pb.VariableRequest_TabId{
-			TabId: id,
-		}
-	case "window":
-		req.Scope = &pb.VariableRequest_WindowId{
-			WindowId: id,
-		}
-	case "app":
-		req.Scope = &pb.VariableRequest_App{
-			App: true,
-		}
-	default:
-		return nil, fmt.Errorf("invalid scope: %s (must be session, tab, window, or app)", scope)
+	if err := setVariableScope(req, scope, id); err != nil {
+		return nil, err
 	}
 
 	msg := &pb.ClientOriginatedMessage{
@@ -154,28 +134,8 @@ func (c *Client) SetVariableWithScope(ctx context.Context, scope string, id stri
 			},
 		},
 	}
-
-	// Set scope based on type
-	switch scope {
-	case "session":
-		normalizedID := NormalizeSessionID(id)
-		req.Scope = &pb.VariableRequest_SessionId{
-			SessionId: normalizedID,
-		}
-	case "tab":
-		req.Scope = &pb.VariableRequest_TabId{
-			TabId: id,
-		}
-	case "window":
-		req.Scope = &pb.VariableRequest_WindowId{
-			WindowId: id,
-		}
-	case "app":
-		req.Scope = &pb.VariableRequest_App{
-			App: true,
-		}
-	default:
-		return fmt.Errorf("invalid scope: %s (must be session, tab, window, or app)", scope)
+	if err := setVariableScope(req, scope, id); err != nil {
+		return err
 	}
 
 	msg := &pb.ClientOriginatedMessage{
@@ -217,33 +177,16 @@ func (c *Client) SetVariable(ctx context.Context, sessionID, name, value string)
 	return c.SetVariableWithScope(ctx, "app", "", name, value)
 }
 
-// ListVariablesWithScope lists all variables in a specific scope
-func (c *Client) ListVariablesWithScope(ctx context.Context, scope string, id string) ([]string, error) {
+// ListVariableMapWithScope returns all variables in a scope as a name->value map
+// in a single request. Getting the special name "*" makes iTerm2 return one JSON
+// dictionary of every variable, so this decodes that dictionary directly rather
+// than issuing a follow-up Get per name.
+func (c *Client) ListVariableMapWithScope(ctx context.Context, scope string, id string) (map[string]string, error) {
 	req := &pb.VariableRequest{
-		Get: []string{"*"}, // Use wildcard to get all variables
+		Get: []string{"*"}, // "*" returns all variables as one JSON dictionary
 	}
-
-	// Set scope based on type
-	switch scope {
-	case "session":
-		normalizedID := NormalizeSessionID(id)
-		req.Scope = &pb.VariableRequest_SessionId{
-			SessionId: normalizedID,
-		}
-	case "tab":
-		req.Scope = &pb.VariableRequest_TabId{
-			TabId: id,
-		}
-	case "window":
-		req.Scope = &pb.VariableRequest_WindowId{
-			WindowId: id,
-		}
-	case "app":
-		req.Scope = &pb.VariableRequest_App{
-			App: true,
-		}
-	default:
-		return nil, fmt.Errorf("invalid scope: %s (must be session, tab, window, or app)", scope)
+	if err := setVariableScope(req, scope, id); err != nil {
+		return nil, err
 	}
 
 	msg := &pb.ClientOriginatedMessage{
@@ -257,14 +200,43 @@ func (c *Client) ListVariablesWithScope(ctx context.Context, scope string, id st
 		return nil, err
 	}
 
-	if varResponse := response.GetVariableResponse(); varResponse != nil {
-		if varResponse.GetStatus() != pb.VariableResponse_OK {
-			return nil, formatVariableError(varResponse.GetStatus())
-		}
-		return varResponse.GetValues(), nil
+	varResponse := response.GetVariableResponse()
+	if varResponse == nil {
+		return nil, fmt.Errorf("unexpected response type")
+	}
+	if varResponse.GetStatus() != pb.VariableResponse_OK {
+		return nil, formatVariableError(varResponse.GetStatus())
 	}
 
-	return nil, fmt.Errorf("unexpected response type")
+	values := varResponse.GetValues()
+	if len(values) == 0 {
+		return map[string]string{}, nil
+	}
+
+	// The single value is a JSON object mapping name -> JSON-encoded value.
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(values[0]), &raw); err != nil {
+		return nil, fmt.Errorf("decode variable dictionary: %w", err)
+	}
+	result := make(map[string]string, len(raw))
+	for name, v := range raw {
+		result[name] = string(v)
+	}
+	return result, nil
+}
+
+// ListVariablesWithScope lists the names of all variables in a specific scope.
+func (c *Client) ListVariablesWithScope(ctx context.Context, scope string, id string) ([]string, error) {
+	m, err := c.ListVariableMapWithScope(ctx, scope, id)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(m))
+	for name := range m {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 // DeleteVariableWithScope deletes/unsets a variable with explicit scope control
@@ -282,74 +254,40 @@ type VariableInfo struct {
 	ID    string `json:"id,omitempty"`
 }
 
-// GetAllVariables gets all variables from all scopes (requires session/tab/window IDs)
+// GetAllVariables gets all variables from all scopes (requires session/tab/window IDs).
+// Each scope is fetched in a single request via the "*" wildcard.
 func (c *Client) GetAllVariables(ctx context.Context, sessionID, tabID, windowID string) ([]*VariableInfo, error) {
 	var allVars []*VariableInfo
 
-	// Get app-scoped variables
-	appVars, err := c.ListVariablesWithScope(ctx, "app", "")
-	if err == nil {
-		for _, name := range appVars {
-			if value, err := c.GetVariableWithScope(ctx, "app", "", name); err == nil {
-				allVars = append(allVars, &VariableInfo{
-					Name:  name,
-					Value: value,
-					Scope: "app",
-				})
-			}
+	collect := func(scope, id string) {
+		m, err := c.ListVariableMapWithScope(ctx, scope, id)
+		if err != nil {
+			return
+		}
+		names := make([]string, 0, len(m))
+		for name := range m {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			allVars = append(allVars, &VariableInfo{
+				Name:  name,
+				Value: m[name],
+				Scope: scope,
+				ID:    id,
+			})
 		}
 	}
 
-	// Get session-scoped variables if session ID provided
+	collect("app", "")
 	if sessionID != "" {
-		normalizedSessionID := NormalizeSessionID(sessionID)
-		sessionVars, err := c.ListVariablesWithScope(ctx, "session", normalizedSessionID)
-		if err == nil {
-			for _, name := range sessionVars {
-				if value, err := c.GetVariableWithScope(ctx, "session", normalizedSessionID, name); err == nil {
-					allVars = append(allVars, &VariableInfo{
-						Name:  name,
-						Value: value,
-						Scope: "session",
-						ID:    normalizedSessionID,
-					})
-				}
-			}
-		}
+		collect("session", NormalizeSessionID(sessionID))
 	}
-
-	// Get tab-scoped variables if tab ID provided
 	if tabID != "" {
-		tabVars, err := c.ListVariablesWithScope(ctx, "tab", tabID)
-		if err == nil {
-			for _, name := range tabVars {
-				if value, err := c.GetVariableWithScope(ctx, "tab", tabID, name); err == nil {
-					allVars = append(allVars, &VariableInfo{
-						Name:  name,
-						Value: value,
-						Scope: "tab",
-						ID:    tabID,
-					})
-				}
-			}
-		}
+		collect("tab", tabID)
 	}
-
-	// Get window-scoped variables if window ID provided
 	if windowID != "" {
-		windowVars, err := c.ListVariablesWithScope(ctx, "window", windowID)
-		if err == nil {
-			for _, name := range windowVars {
-				if value, err := c.GetVariableWithScope(ctx, "window", windowID, name); err == nil {
-					allVars = append(allVars, &VariableInfo{
-						Name:  name,
-						Value: value,
-						Scope: "window",
-						ID:    windowID,
-					})
-				}
-			}
-		}
+		collect("window", windowID)
 	}
 
 	return allVars, nil

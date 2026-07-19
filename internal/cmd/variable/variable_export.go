@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -133,21 +134,22 @@ func exportScopeVariables(ctx context.Context, c *client.Client, scope, identifi
 		identifier = client.NormalizeSessionID(identifier)
 	}
 
-	variableNames, err := c.ListVariablesWithScope(ctx, scope, identifier)
+	vars, err := c.ListVariableMapWithScope(ctx, scope, identifier)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list %s variables: %w", scope, err)
 	}
 
-	var variables []*client.VariableInfo
-	for _, name := range variableNames {
-		value, err := c.GetVariableWithScope(ctx, scope, identifier, name)
-		if err != nil {
-			// Skip variables we can't read
-			continue
-		}
+	names := make([]string, 0, len(vars))
+	for name := range vars {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	variables := make([]*client.VariableInfo, 0, len(names))
+	for _, name := range names {
 		variables = append(variables, &client.VariableInfo{
 			Name:  name,
-			Value: value,
+			Value: vars[name],
 			Scope: scope,
 			ID:    identifier,
 		})

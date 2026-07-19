@@ -3,6 +3,7 @@ package variable
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"github.com/spf13/cobra"
 	"github.com/tmc/it2/internal/client"
@@ -87,22 +88,26 @@ func listScopeVariables(ctx context.Context, c *client.Client, formatter *format
 		identifier = client.NormalizeSessionID(identifier)
 	}
 
-	variables, err := c.ListVariablesWithScope(ctx, scope, identifier)
+	// Fetch every variable in one request. Getting the "*" wildcard returns a
+	// single JSON dictionary; previously the code treated that dictionary as a
+	// variable name and issued a per-name follow-up get, which hung for session
+	// scope.
+	vars, err := c.ListVariableMapWithScope(ctx, scope, identifier)
 	if err != nil {
 		return fmt.Errorf("failed to list %s variables: %w", scope, err)
 	}
 
-	// Create variable info structs
-	var varInfos []*client.VariableInfo
-	for _, name := range variables {
-		value, err := c.GetVariableWithScope(ctx, scope, identifier, name)
-		if err != nil {
-			// Skip variables we can't read
-			continue
-		}
+	names := make([]string, 0, len(vars))
+	for name := range vars {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	varInfos := make([]*client.VariableInfo, 0, len(names))
+	for _, name := range names {
 		varInfos = append(varInfos, &client.VariableInfo{
 			Name:  name,
-			Value: value,
+			Value: vars[name],
 			Scope: scope,
 			ID:    identifier,
 		})
@@ -153,14 +158,16 @@ func formatVariableListText(variables []*client.VariableInfo) error {
 		scopeGroups[v.Scope] = append(scopeGroups[v.Scope], v)
 	}
 
-	// Display each scope group
+	// Display each scope group. Values are unquoted for display, matching the
+	// text output of "it2 variable get".
 	for scope, vars := range scopeGroups {
 		fmt.Printf("\n%s scope:\n", scope)
 		for _, v := range vars {
+			value := client.DecodeVariableValue(v.Value)
 			if v.ID != "" {
-				fmt.Printf("  %s = %s (ID: %s)\n", v.Name, v.Value, v.ID)
+				fmt.Printf("  %s = %s (ID: %s)\n", v.Name, value, v.ID)
 			} else {
-				fmt.Printf("  %s = %s\n", v.Name, v.Value)
+				fmt.Printf("  %s = %s\n", v.Name, value)
 			}
 		}
 	}
