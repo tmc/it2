@@ -68,6 +68,13 @@ func runSetCommand(cmd *cobra.Command, args []string) error {
 	// Resolve identifier with environment variable fallback
 	identifier = resolveIdentifier(scope, identifier)
 
+	// The iTerm2 API expects a JSON-encoded value; encode bare strings so they
+	// are stored (and readable) instead of silently dropped as invalid JSON.
+	encoded, err := client.EncodeVariableValue(value)
+	if err != nil {
+		return err
+	}
+
 	// Get websocket URL
 	wsURL, _ := cmd.Flags().GetString("url")
 
@@ -80,8 +87,7 @@ func runSetCommand(cmd *cobra.Command, args []string) error {
 	}
 
 	// Set the variable value
-	err := c.SetVariableWithScope(ctx, scope, identifier, varName, value)
-	if err != nil {
+	if err := c.SetVariableWithScope(ctx, scope, identifier, varName, encoded); err != nil {
 		return fmt.Errorf("failed to set variable: %w", err)
 	}
 

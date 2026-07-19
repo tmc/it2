@@ -2,6 +2,7 @@ package variable
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -86,21 +87,26 @@ func runGetCommand(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to get variable: %w", err)
 	}
 
-	// Format and display the result
-	result := map[string]interface{}{
-		"name":  varName,
-		"value": value,
-		"scope": scope,
-	}
-	if identifier != "" {
-		result["identifier"] = identifier
-	}
-
 	switch format {
 	case "json", "yaml":
+		// Decode the JSON envelope so structured values are emitted as their
+		// real type rather than a doubly-encoded string.
+		var decoded any
+		if json.Unmarshal([]byte(value), &decoded) != nil {
+			decoded = value
+		}
+		result := map[string]any{
+			"name":  varName,
+			"value": decoded,
+			"scope": scope,
+		}
+		if identifier != "" {
+			result["identifier"] = identifier
+		}
 		return formatter.FormatGeneric(result)
 	default:
-		fmt.Printf("%s = %s\n", varName, value)
+		// Unquote JSON strings so a value set as "hello" reads back as hello.
+		fmt.Printf("%s = %s\n", varName, client.DecodeVariableValue(value))
 		return nil
 	}
 }

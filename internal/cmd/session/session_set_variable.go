@@ -1,12 +1,12 @@
 package session
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/tmc/it2/internal/client"
 	"github.com/tmc/it2/internal/cmdcore"
 )
 
@@ -69,7 +69,7 @@ Examples:
 			}
 
 			// Validate and format the value as JSON
-			jsonValue, err := formatVariableValueAsJSON(value)
+			jsonValue, err := client.EncodeVariableValue(value)
 			if err != nil {
 				return fmt.Errorf("failed to format value: %w", err)
 			}
@@ -85,21 +85,4 @@ Examples:
 	}
 
 	return cmd
-}
-
-// formatVariableValueAsJSON converts a string value to appropriate JSON format
-func formatVariableValueAsJSON(value string) (string, error) {
-	// Try to parse as existing JSON (arrays, objects, etc.)
-	var obj interface{}
-	if err := json.Unmarshal([]byte(value), &obj); err == nil {
-		// Value is already valid JSON, return as-is
-		return value, nil
-	}
-
-	// Not valid JSON, treat as a string and encode it
-	jsonBytes, err := json.Marshal(value)
-	if err != nil {
-		return "", fmt.Errorf("failed to encode string value: %w", err)
-	}
-	return string(jsonBytes), nil
 }
