@@ -6,19 +6,27 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
 
+func buildIt2(tb testing.TB) string {
+	tb.Helper()
+
+	path := filepath.Join(tb.TempDir(), "it2")
+	cmd := exec.Command("go", "build", "-o", path, "../../cmd/it2")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		tb.Fatalf("build it2: %v\n%s", err, output)
+	}
+	return path
+}
+
 // TestIt2Binary tests the compiled it2 binary
 func TestIt2Binary(t *testing.T) {
-	// Build the binary first
-	cmd := exec.Command("go", "build", "-o", "../../it2-test", "../../cmd/it2")
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("Failed to build binary: %v", err)
-	}
-	defer os.Remove("../../it2-test")
+	it2 := buildIt2(t)
 
 	tests := []struct {
 		name     string
@@ -48,7 +56,7 @@ func TestIt2Binary(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cmd := exec.Command("../../it2-test", tt.args...)
+			cmd := exec.Command(it2, tt.args...)
 			if tt.name == "auth check" {
 				cmd.Env = append(os.Environ(), "ITERM2_COOKIE=test-cookie")
 			}
@@ -70,12 +78,7 @@ func TestIt2Binary(t *testing.T) {
 
 // TestCommandStructure tests that all major commands are available
 func TestCommandStructure(t *testing.T) {
-	// Build the binary
-	cmd := exec.Command("go", "build", "-o", "../../it2-test", "../../cmd/it2")
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("Failed to build binary: %v", err)
-	}
-	defer os.Remove("../../it2-test")
+	it2 := buildIt2(t)
 
 	// Commands that should exist
 	commands := []string{
@@ -85,7 +88,7 @@ func TestCommandStructure(t *testing.T) {
 
 	for _, command := range commands {
 		t.Run(command+"_help", func(t *testing.T) {
-			cmd := exec.Command("../../it2-test", command, "--help")
+			cmd := exec.Command(it2, command, "--help")
 			output, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Errorf("Command %s --help failed: %v\nOutput: %s", command, err, output)
@@ -139,17 +142,11 @@ func TestJSONOutput(t *testing.T) {
 // TestFormatOptions tests different output formats
 func TestFormatOptions(t *testing.T) {
 	formats := []string{"json", "yaml", "table", "text"}
-
-	// Build the binary
-	cmd := exec.Command("go", "build", "-o", "../../it2-test", "../../cmd/it2")
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("Failed to build binary: %v", err)
-	}
-	defer os.Remove("../../it2-test")
+	it2 := buildIt2(t)
 
 	for _, format := range formats {
 		t.Run("format_"+format, func(t *testing.T) {
-			cmd := exec.Command("../../it2-test", "auth", "check", "--format", format)
+			cmd := exec.Command(it2, "auth", "check", "--format", format)
 			cmd.Env = append(os.Environ(), "ITERM2_COOKIE=test-cookie")
 			output, err := cmd.CombinedOutput()
 			if err != nil {
@@ -166,18 +163,13 @@ func TestFormatOptions(t *testing.T) {
 
 // TestTimeout tests timeout functionality
 func TestTimeout(t *testing.T) {
-	// Build the binary
-	cmd := exec.Command("go", "build", "-o", "../../it2-test", "../../cmd/it2")
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("Failed to build binary: %v", err)
-	}
-	defer os.Remove("../../it2-test")
+	it2 := buildIt2(t)
 
 	// Run with very short timeout
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 
-	cmd = exec.CommandContext(ctx, "../../it2-test", "session", "list", "--timeout", "50ms")
+	cmd := exec.CommandContext(ctx, it2, "session", "list", "--timeout", "50ms")
 	output, err := cmd.CombinedOutput()
 
 	// Should either timeout or complete quickly
@@ -229,12 +221,7 @@ exit 0`
 
 // TestErrorMessages tests error handling
 func TestErrorMessages(t *testing.T) {
-	// Build the binary
-	cmd := exec.Command("go", "build", "-o", "../../it2-test", "../../cmd/it2")
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("Failed to build binary: %v", err)
-	}
-	defer os.Remove("../../it2-test")
+	it2 := buildIt2(t)
 
 	tests := []struct {
 		name    string
@@ -255,7 +242,7 @@ func TestErrorMessages(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cmd := exec.Command("../../it2-test", tt.args...)
+			cmd := exec.Command(it2, tt.args...)
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 
@@ -274,16 +261,11 @@ func TestErrorMessages(t *testing.T) {
 
 // BenchmarkStartup benchmarks CLI startup time
 func BenchmarkStartup(b *testing.B) {
-	// Build the binary
-	cmd := exec.Command("go", "build", "-o", "../../it2-test", "../../cmd/it2")
-	if err := cmd.Run(); err != nil {
-		b.Fatalf("Failed to build binary: %v", err)
-	}
-	defer os.Remove("../../it2-test")
+	it2 := buildIt2(b)
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		cmd := exec.Command("../../it2-test", "--help")
+		cmd := exec.Command(it2, "--help")
 		if err := cmd.Run(); err != nil {
 			b.Errorf("Command failed: %v", err)
 		}
