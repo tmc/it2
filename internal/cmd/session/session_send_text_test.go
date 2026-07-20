@@ -388,6 +388,21 @@ func TestAnalyzeTextDelivery(t *testing.T) {
 				"more\nlines\nhere\nfor\ntesting\npurposes\nagain\nand\nagain\nend",
 			want: "tui-collapsed",
 		},
+		{
+			name: "TUI paste collapse - Codex style",
+			before: &pb.GetBufferResponse{
+				Contents: []*pb.LineContents{
+					{Text: strPtr("> ")},
+				},
+			},
+			after: &pb.GetBufferResponse{
+				Contents: []*pb.LineContents{
+					{Text: strPtr("> [Pasted Content 1031 chars]")},
+				},
+			},
+			sentText: strings.Repeat("x", 1031),
+			want:     "tui-collapsed",
+		},
 	}
 
 	for _, tt := range tests {
@@ -515,6 +530,27 @@ func TestDetectTUIPasteCollapse(t *testing.T) {
 			after:    "❯ [Pasted text #1 +5 lines]\n❯ [Pasted text #2 +10 lines]",
 			sentText: "line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\nline9\nline10",
 			want:     "tui-collapsed",
+		},
+		{
+			name:     "Codex paste indicator appears",
+			before:   "> ",
+			after:    "> [Pasted Content 1031 chars]",
+			sentText: strings.Repeat("x", 1031),
+			want:     "tui-collapsed",
+		},
+		{
+			name:     "Codex paste indicator already existed - new one added",
+			before:   "> [Pasted Content 512 chars]\n> ",
+			after:    "> [Pasted Content 512 chars]\n> [Pasted Content 1031 chars]",
+			sentText: strings.Repeat("x", 1031),
+			want:     "tui-collapsed",
+		},
+		{
+			name:     "Codex paste indicator unchanged - no delivery",
+			before:   "> [Pasted Content 512 chars]\n> ",
+			after:    "> [Pasted Content 512 chars]\n> ",
+			sentText: strings.Repeat("x", 1031),
+			want:     "",
 		},
 		{
 			name:     "paste indicator unchanged - no delivery",

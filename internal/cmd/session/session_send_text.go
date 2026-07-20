@@ -176,8 +176,7 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 				Delivered: true,
 			}
 		case "tui-collapsed":
-			// TUI applications like Claude Code collapse long pastes into summaries
-			// The text was received but displayed as "[Pasted text #N +M lines]"
+			// TUI applications like Claude Code and Codex collapse long pastes into summaries.
 			if opts.terminator != "" {
 				if opts.delayBeforeTerminator > 0 {
 					time.Sleep(opts.delayBeforeTerminator)
@@ -299,7 +298,7 @@ func analyzeTextDelivery(before, after *pb.GetBufferResponse, sentText, sessionI
 	}
 
 	// Check for TUI paste collapsing FIRST (before screen comparison)
-	// Applications like Claude Code collapse long pastes to "[Pasted text #N +M lines]"
+	// Applications like Claude Code and Codex collapse long pastes to summary indicators.
 	// This can make the screen appear unchanged or minimally changed
 	if tuiResult := detectTUIPasteCollapse(beforeStr, afterStr, cleanSentText); tuiResult != "" {
 		if debugDelivery {
@@ -548,8 +547,8 @@ func truncate(s string, maxLen int) string {
 }
 
 // detectTUIPasteCollapse detects when a TUI application has collapsed pasted text
-// into a summary indicator. This handles applications like Claude Code that show
-// "[Pasted text #N +M lines]" instead of the full pasted content.
+// into a summary indicator. This handles applications like Claude Code and Codex
+// that show a short description instead of the full pasted content.
 //
 // Returns "tui-collapsed" if collapse was detected, empty string otherwise.
 func detectTUIPasteCollapse(beforeStr, afterStr, sentText string) string {
@@ -563,7 +562,15 @@ func detectTUIPasteCollapse(beforeStr, afterStr, sentText string) string {
 		}
 	}
 
-	// Pattern 2: Generic "pasted N lines" patterns (other TUIs may use variations)
+	// Pattern 2: Codex style "[Pasted Content N chars]"
+	pasteIndicator = "[Pasted Content "
+	if strings.Contains(afterStr, pasteIndicator) && strings.Contains(afterStr, " chars]") {
+		if countOccurrences(afterStr, pasteIndicator) > countOccurrences(beforeStr, pasteIndicator) {
+			return "tui-collapsed"
+		}
+	}
+
+	// Pattern 3: Generic "pasted N lines" patterns (other TUIs may use variations)
 	genericPatterns := []string{
 		"pasted text",
 		"Pasted text",
@@ -576,7 +583,7 @@ func detectTUIPasteCollapse(beforeStr, afterStr, sentText string) string {
 		}
 	}
 
-	// Pattern 3: Detect if the screen changed significantly but shows a summary
+	// Pattern 4: Detect if the screen changed significantly but shows a summary
 	// This handles cases where the TUI replaced content with a collapsed view
 	if len(sentText) > 100 && beforeStr != afterStr {
 		// Count newlines in sent text
