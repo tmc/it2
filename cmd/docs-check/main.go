@@ -12,8 +12,10 @@ import (
 )
 
 var (
-	markdownLink = regexp.MustCompile(`!?\[[^]]*\]\(([^)]+)\)`)
-	htmlLink     = regexp.MustCompile(`href="([^"]+)"`)
+	markdownLink       = regexp.MustCompile(`!?\[[^]]*\]\(([^)]+)\)`)
+	htmlLink           = regexp.MustCompile(`href="([^"]+)"`)
+	marketplaceInstall = regexp.MustCompile(`/plugin install ([a-z0-9-]+)@it2`)
+	documentedLocation = regexp.MustCompile(`(?m)^\*\*Location\*\*: ` + "`" + `([^` + "`" + `]+)` + "`" + `$`)
 )
 
 type commandHierarchy struct {
@@ -23,6 +25,12 @@ type commandHierarchy struct {
 type commandInfo struct {
 	Path        string        `json:"path"`
 	Subcommands []commandInfo `json:"subcommands"`
+}
+
+type marketplace struct {
+	Plugins []struct {
+		Name string `json:"name"`
+	} `json:"plugins"`
 }
 
 func main() {
@@ -35,9 +43,60 @@ func main() {
 func run(root string) error {
 	var errs []error
 	errs = append(errs, checkMarkdownLinks(root)...)
+	errs = append(errs, checkMarketplaceReferences(root)...)
+	errs = append(errs, checkDocumentedLocations(root)...)
 	errs = append(errs, checkHTMLLinks(filepath.Join(root, "docs"))...)
 	errs = append(errs, checkGeneratedPages(filepath.Join(root, "docs"))...)
 	return errors.Join(errs...)
+}
+
+func checkMarketplaceReferences(root string) []error {
+	data, err := os.ReadFile(filepath.Join(root, ".claude-plugin", "marketplace.json"))
+	if err != nil {
+		return []error{err}
+	}
+	var manifest marketplace
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		return []error{err}
+	}
+
+	document, err := os.ReadFile(filepath.Join(root, "docs", "CLAUDE_CODE_INTEGRATION.md"))
+	if err != nil {
+		return []error{err}
+	}
+	documented := make(map[string]bool)
+	for _, match := range marketplaceInstall.FindAllSubmatch(document, -1) {
+		documented[string(match[1])] = true
+	}
+
+	var errs []error
+	for _, plugin := range manifest.Plugins {
+		if !documented[plugin.Name] {
+			errs = append(errs, fmt.Errorf("docs/CLAUDE_CODE_INTEGRATION.md: marketplace plugin %q has no install example", plugin.Name))
+		}
+		delete(documented, plugin.Name)
+	}
+	for name := range documented {
+		errs = append(errs, fmt.Errorf("docs/CLAUDE_CODE_INTEGRATION.md: unknown marketplace plugin %q", name))
+	}
+	return errs
+}
+
+func checkDocumentedLocations(root string) []error {
+	name := filepath.Join(root, "docs", "CLAUDE_PLUGINS_REFERENCE.md")
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return []error{err}
+	}
+
+	var errs []error
+	for _, match := range documentedLocation.FindAllSubmatch(data, -1) {
+		target := filepath.Join(root, filepath.FromSlash(string(match[1])))
+		if _, err := os.Stat(target); err != nil {
+			errs = append(errs, fmt.Errorf("%s: documented location %q does not exist", name, string(match[1])))
+		}
+	}
+	return errs
 }
 
 func checkMarkdownLinks(root string) []error {
