@@ -755,6 +755,11 @@ If you see "⚠ Text partially delivered" warnings:
 	return cmd
 }
 
+// NewSendTextCommand returns the send-text command.
+func NewSendTextCommand() *cobra.Command {
+	return newSendTextCommand()
+}
+
 func runSendText(cmd *cobra.Command, args []string) error {
 	input, err := parseSendTextInput(cmd, args)
 	if err != nil {

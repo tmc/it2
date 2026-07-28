@@ -208,3 +208,8 @@ Stability options:
 
 	return cmd
 }
+
+// NewGetBufferCommand returns the get-buffer command.
+func NewGetBufferCommand() *cobra.Command {
+	return newGetBufferCommand()
+}

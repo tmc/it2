@@ -32,6 +32,18 @@ func NewCommand() *cobra.Command {
 	})
 
 	// Buffer Operations
+	getBufferCmd := newGetBufferAliasCommand()
+	getBufferCmd.GroupID = "buffer"
+	cmd.AddCommand(getBufferCmd)
+
+	getScreenCmd := newGetScreenAliasCommand()
+	getScreenCmd.GroupID = "buffer"
+	cmd.AddCommand(getScreenCmd)
+
+	sendCmd := newSendAliasCommand()
+	sendCmd.GroupID = "buffer"
+	cmd.AddCommand(sendCmd)
+
 	getContentsCmd := newGetContentsCommand()
 	getContentsCmd.GroupID = "buffer"
 	cmd.AddCommand(getContentsCmd)

@@ -145,3 +145,8 @@ Examples:
 
 	return cmd
 }
+
+// NewGetScreenCommand returns the get-screen command.
+func NewGetScreenCommand() *cobra.Command {
+	return newGetScreenCommand()
+}
