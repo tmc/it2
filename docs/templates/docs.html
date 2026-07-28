@@ -33,9 +33,14 @@
             </ul>
         </div>
         {{end}}
-        {{/* Command hierarchy navigation is disabled until command reference
-             pages are auto-generated. Re-enable this block when per-command
-             HTML pages (e.g. it2_session_list.html) exist in the docs output. */}}
+        <div class="nav-section">
+            <h3>Command Reference</h3>
+            <ul class="nav-list">
+                {{range $hierarchy.cli.subcommands}}
+                <li><a href="/{{replace .path " " "_"}}.html">{{.name}}</a></li>
+                {{end}}
+            </ul>
+        </div>
     </div>
 {{end}}
 
