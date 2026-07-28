@@ -2,10 +2,7 @@
 
 A comprehensive guide to automating Google Gemini CLI sessions using the it2 CLI for code generation, multimodal analysis, and interactive development workflows.
 
-**Last Tested**: 2025-10-07
-**Tool Version**: Gemini CLI (official @google/gemini-cli)
-**All examples tested with current Gemini CLI**
-**⭐ Recommended for it2 Automation** - Fewest approvals, builds binaries automatically
+**Tool**: Gemini CLI (`@google/gemini-cli`)
 
 ## Table of Contents
 
@@ -39,24 +36,17 @@ This guide shows you how to run Google's **Gemini CLI** tool inside **it2-manage
 
 The [Gemini CLI](https://github.com/google-gemini/gemini-cli) is Google's official terminal agent that brings Gemini AI directly into your command line with:
 
-- ✅ Interactive and non-interactive modes
-- ✅ Built-in tools (file operations, web search, GitHub integration)
-- ✅ 1M token context window
-- ✅ Native multimodal support (images, PDFs)
-- ✅ 60 requests/min with OAuth
-- ✅ MCP server extensibility
+- Interactive and non-interactive modes
+- Built-in file, shell, and web tools
+- Model selection and automatic model routing
+- Optional sandboxing and configurable approval modes
+- MCP server extensibility
 
 ### Why Gemini CLI for it2 Automation?
 
-**Gemini CLI is the recommended choice for it2 automation** based on live testing:
-
-- ⭐ **Fewest approvals required** (~3-4 vs 60+ for Claude Code)
-- ⭐ **Automatically builds binaries** (complete deliverables)
-- ⭐ **Self-tests functionality** before completion
-- ⭐ **Logical grouping** of operations (not granular)
-- ⭐ **Clear completion signals** for automation
-
-See [Comparison with Other AI CLI Tools](#comparison-with-other-ai-cli-tools) for detailed analysis.
+it2 gives Gemini CLI a dedicated pane that can be addressed, labeled, and
+observed independently. Gemini CLI retains control over its own tools,
+approvals, and optional sandbox.
 
 ### Prerequisites
 
@@ -74,7 +64,7 @@ Launch an interactive Gemini session in a dedicated terminal split:
 SESSION_ID=$(it2 session split --vertical --quiet)
 
 # Set badge for easy identification
-it2 session set-badge "💎 Gemini" "$SESSION_ID"
+it2 session set-badge "$SESSION_ID" "💎 Gemini"
 
 # Navigate to your project and launch Gemini CLI interactively
 it2 session send-text "$SESSION_ID" "cd /path/to/your/project && gemini"
@@ -110,9 +100,9 @@ npx @google/gemini-cli
 
 ### Authentication
 
-#### Method 1: API Key (Recommended for it2 automation)
+#### Method 1: API Key
 
-1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
+1. Visit [Google AI Studio](https://aistudio.google.com/app/apikey)
 2. Create an API key
 3. Set environment variable:
 
@@ -155,52 +145,29 @@ gemini --include-directories ../lib,../docs  # Include additional paths
 **Non-Interactive Mode** (for scripting):
 ```bash
 gemini -p "Your prompt here"              # One-shot, exit after response
-gemini -i "Start prompt" "Follow-up"      # Interactive after initial prompt
+gemini -i "Start prompt"                  # Continue interactively after the prompt
 ```
 
 ### Model Selection
 
-Gemini CLI supports all current Gemini models:
+By default, Gemini CLI uses automatic model routing. Use `--model` only when
+you need to pin a model available to your account:
 
 ```bash
-# Use specific model
-gemini -m gemini-2.0-flash -p "Generate code"
-
-# Default model (gemini-flash-latest - auto-updates)
+# Automatic model routing
 gemini -p "Explain this code"
 
-# For complex reasoning
-gemini -m gemini-2.5-pro -p "Analyze architecture"
-
-# For fast responses
-gemini -m gemini-2.5-flash-lite -p "Quick summary"
+# Explicitly request automatic routing
+gemini --model auto -p "Analyze architecture"
 ```
 
-**Available Models:**
-- `gemini-2.5-pro` - Most capable, extended thinking mode
-- `gemini-2.5-flash` - Balanced performance (default)
-- `gemini-2.5-flash-lite` - Fastest responses
-- `gemini-2.0-flash` - Previous generation, stable
-- `gemini-flash-latest` - Auto-updates to latest Flash
-- `gemini-pro-latest` - Auto-updates to latest Pro
+Use Gemini CLI's `/model` command to inspect or change the active model during
+an interactive session.
 
 ### Built-in Tools
 
-Gemini CLI includes powerful built-in tools:
-
-**Available Tools:**
-- `read_file` - Read file contents
-- `list_directory` - List directory contents
-- `search_file_content` - Search within files
-- `glob` - Pattern-based file search
-- `web_fetch` - Fetch web content
-- `google_web_search` - Search Google
-- `read_many_files` - Batch file reading
-
-**Tool Limitations:**
-- ❌ No `write_file` in non-interactive mode (safety)
-- ❌ No `run_shell_command` in non-interactive mode (safety)
-- ✅ Both available in interactive mode with approval
+Gemini CLI provides file, shell, search, and web tools. Tool execution is
+subject to the CLI's active approval policy and sandbox configuration.
 
 ### Output Formats
 
@@ -233,14 +200,14 @@ The key benefit of using Gemini CLI with it2 is **session isolation and manageme
 SESSION=$(it2 session split --vertical --quiet)
 
 # Configure the session
-it2 session set-badge "💎 Gemini" "$SESSION"
+it2 session set-badge "$SESSION" "💎 Gemini"
 it2 session set-title "$SESSION" "Gemini: myapp"
-it2 session set-variable user.ai_type "gemini" "$SESSION"
-it2 session set-variable user.model "gemini-2.0-flash" "$SESSION"
+it2 session set-variable "$SESSION" user.ai_type "gemini"
+it2 session set-variable "$SESSION" user.model "auto"
 
 # Navigate and launch Gemini CLI interactively
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
-it2 session send-text "$SESSION" "gemini -m gemini-2.0-flash"
+it2 session send-text "$SESSION" "gemini --model auto"
 
 # The Gemini CLI is now running interactively in that session
 # You can continue working in your main terminal while Gemini runs in the split
@@ -260,7 +227,7 @@ Running Gemini in it2-managed sessions gives you:
 ```bash
 # Launch Gemini with additional directories in context
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "💎 Gemini" "$SESSION"
+it2 session set-badge "$SESSION" "💎 Gemini"
 
 # Navigate and launch with extended context
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
@@ -278,21 +245,21 @@ One powerful it2 pattern is running **multiple Gemini sessions** simultaneously:
 
 # Main development assistant (right split)
 MAIN=$(it2 session split --vertical --quiet)
-it2 session set-badge "💎 Main" "$MAIN"
+it2 session set-badge "$MAIN" "💎 Main"
 it2 session set-title "$MAIN" "Gemini: Development"
-it2 session send-text "$MAIN" "cd ~/projects/myapp && gemini -m gemini-2.5-pro"
+it2 session send-text "$MAIN" "cd ~/projects/myapp && gemini --model auto"
 
 # Code reviewer (bottom split)
 REVIEW=$(it2 session split --horizontal --quiet)
-it2 session set-badge "👁️ Review" "$REVIEW"
+it2 session set-badge "$REVIEW" "👁️ Review"
 it2 session set-title "$REVIEW" "Gemini: Review"
-it2 session send-text "$REVIEW" "cd ~/projects/myapp && gemini -m gemini-2.0-flash"
+it2 session send-text "$REVIEW" "cd ~/projects/myapp && gemini --model auto"
 
 # Quick questions (small bottom-right split)
-QUICK=$(it2 session split --right --quiet)
-it2 session set-badge "⚡ Quick" "$QUICK"
+QUICK=$(it2 session split --vertical --quiet)
+it2 session set-badge "$QUICK" "⚡ Quick"
 it2 session set-title "$QUICK" "Gemini: Quick"
-it2 session send-text "$QUICK" "cd ~/projects/myapp && gemini -m gemini-2.5-flash-lite"
+it2 session send-text "$QUICK" "cd ~/projects/myapp && gemini --model auto"
 
 # Now you have three Gemini sessions running:
 # - MAIN for deep architectural discussions
@@ -326,12 +293,12 @@ Launch an interactive Gemini session dedicated to code review:
 ```bash
 # Create dedicated review session
 SESSION=$(it2 session split --horizontal --quiet)
-it2 session set-badge "👁️ Review" "$SESSION"
+it2 session set-badge "$SESSION" "👁️ Review"
 it2 session set-title "$SESSION" "Gemini Code Review"
 
 # Navigate and launch Gemini interactively
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
-it2 session send-text "$SESSION" "gemini -m gemini-2.5-pro"
+it2 session send-text "$SESSION" "gemini --model auto"
 
 # The session is now running Gemini interactively
 # You can ask it questions like:
@@ -348,12 +315,12 @@ Use Gemini CLI non-interactively for scripted tasks:
 
 ```bash
 # Create session for the task
-SESSION=$(it2 session split --right --quiet)
-it2 session set-badge "📚 Docs" "$SESSION"
+SESSION=$(it2 session split --vertical --quiet)
+it2 session set-badge "$SESSION" "📚 Docs"
 
 # Navigate and run Gemini in non-interactive mode
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
-it2 session send-text "$SESSION" "gemini -m gemini-2.5-pro -p 'Generate comprehensive documentation in Markdown format. Include: overview, architecture, API reference, usage examples, setup instructions.' > DOCUMENTATION.md"
+it2 session send-text "$SESSION" "gemini --model auto -p 'Generate comprehensive documentation in Markdown format. Include: overview, architecture, API reference, usage examples, setup instructions.' > DOCUMENTATION.md"
 
 # Output will be saved to DOCUMENTATION.md
 ```
@@ -366,8 +333,8 @@ Launch Gemini with additional directories in context:
 
 ```bash
 # Create analysis session with extended context
-SESSION=$(it2 session split --right --quiet)
-it2 session set-badge "🔍 Analysis" "$SESSION"
+SESSION=$(it2 session split --vertical --quiet)
+it2 session set-badge "$SESSION" "🔍 Analysis"
 it2 session set-title "$SESSION" "Gemini: Analysis"
 
 # Navigate to project
@@ -392,7 +359,7 @@ Watch what Gemini is doing in a session:
 ```bash
 # Create a Gemini session
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "💎 Gemini" "$SESSION"
+it2 session set-badge "$SESSION" "💎 Gemini"
 it2 session send-text "$SESSION" "cd ~/projects/myapp && gemini"
 
 # Monitor the session output (run this in a loop or separate script)
@@ -413,8 +380,8 @@ Interact with an already-running Gemini session programmatically:
 ```bash
 # 1. Create interactive Gemini session
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "💎 Gemini" "$SESSION"
-it2 session send-text "$SESSION" "cd ~/projects/myapp && gemini -m gemini-2.0-flash"
+it2 session set-badge "$SESSION" "💎 Gemini"
+it2 session send-text "$SESSION" "cd ~/projects/myapp && gemini --model auto"
 
 # 2. Later, send commands to it programmatically
 it2 session send-text "$SESSION" "Review src/main.go for security issues"
@@ -439,11 +406,11 @@ Gemini CLI can analyze images, diagrams, and screenshots interactively.
 ```bash
 # Create session for screenshot analysis
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "📸 Screenshot" "$SESSION"
+it2 session set-badge "$SESSION" "📸 Screenshot"
 
 # Run Gemini to analyze screenshot (interactive mode works best for images)
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
-it2 session send-text "$SESSION" "gemini -m gemini-2.0-flash"
+it2 session send-text "$SESSION" "gemini --model auto"
 
 # Once Gemini is running, ask it about the image
 it2 session send-text "$SESSION" "Look at screenshot.png and transcribe the code"
@@ -454,11 +421,11 @@ it2 session send-text "$SESSION" "Look at screenshot.png and transcribe the code
 ```bash
 # Create session for diagram analysis
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "📊 Diagram" "$SESSION"
+it2 session set-badge "$SESSION" "📊 Diagram"
 
 # Launch interactive Gemini
 it2 session send-text "$SESSION" "cd ~/projects/diagrams"
-it2 session send-text "$SESSION" "gemini -m gemini-2.0-flash"
+it2 session send-text "$SESSION" "gemini --model auto"
 
 # Ask Gemini to analyze the diagram
 it2 session send-text "$SESSION" "Analyze api_design.png and generate Go code implementing this architecture"
@@ -469,11 +436,11 @@ it2 session send-text "$SESSION" "Analyze api_design.png and generate Go code im
 ```bash
 # Create multimodal analysis session
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "🎨 Multimodal" "$SESSION"
+it2 session set-badge "$SESSION" "🎨 Multimodal"
 
 # Navigate to project and launch Gemini
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
-it2 session send-text "$SESSION" "gemini -m gemini-2.5-pro"
+it2 session send-text "$SESSION" "gemini --model auto"
 
 # Ask Gemini to analyze everything
 it2 session send-text "$SESSION" "Analyze this entire project including code, documentation, and any diagrams in the docs/ folder. Provide a comprehensive architecture overview."
@@ -490,21 +457,21 @@ it2 session send-text "$SESSION" "Analyze this entire project including code, do
 
 # Main development assistant session
 MAIN=$(it2 session split --vertical --quiet)
-it2 session set-badge "💎 Main" "$MAIN"
+it2 session set-badge "$MAIN" "💎 Main"
 it2 session set-title "$MAIN" "Gemini Main"
-it2 session send-text "$MAIN" "cd ~/projects/myapp && gemini -m gemini-2.5-pro"
+it2 session send-text "$MAIN" "cd ~/projects/myapp && gemini --model auto"
 
 # Code review session
 REVIEW=$(it2 session split --horizontal --quiet)
-it2 session set-badge "👁️ Review" "$REVIEW"
+it2 session set-badge "$REVIEW" "👁️ Review"
 it2 session set-title "$REVIEW" "Code Review"
-it2 session send-text "$REVIEW" "cd ~/projects/myapp && gemini -m gemini-2.0-flash"
+it2 session send-text "$REVIEW" "cd ~/projects/myapp && gemini --model auto"
 
 # Documentation session
-DOCS=$(it2 session split --right --quiet)
-it2 session set-badge "📚 Docs" "$DOCS"
+DOCS=$(it2 session split --vertical --quiet)
+it2 session set-badge "$DOCS" "📚 Docs"
 it2 session set-title "$DOCS" "Documentation"
-it2 session send-text "$DOCS" "cd ~/projects/myapp && gemini -m gemini-2.5-flash"
+it2 session send-text "$DOCS" "cd ~/projects/myapp && gemini --model auto"
 
 echo "Gemini workspace ready!"
 echo "Main: $MAIN | Review: $REVIEW | Docs: $DOCS"
@@ -515,12 +482,12 @@ echo "Main: $MAIN | Review: $REVIEW | Docs: $DOCS"
 ```bash
 # Create session that watches for file changes and analyzes them
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "👀 Watch" "$SESSION"
+it2 session set-badge "$SESSION" "👀 Watch"
 
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
 
 # Set up file watcher with Gemini analysis
-it2 session send-text "$SESSION" "fswatch -o '*.go' | while read; do clear; echo 'Change detected, analyzing...'; gemini -m gemini-2.0-flash -p 'Analyze the most recent changes in the repository and provide feedback'; done"
+it2 session send-text "$SESSION" "fswatch -o '*.go' | while read; do clear; echo 'Change detected, analyzing...'; gemini --model auto -p 'Analyze the most recent changes in the repository and provide feedback'; done"
 ```
 
 ### Example 3: PR Review Workflow
@@ -529,13 +496,13 @@ it2 session send-text "$SESSION" "fswatch -o '*.go' | while read; do clear; echo
 # Create session for PR review
 PR_NUMBER=123
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "🔍 PR #$PR_NUMBER" "$SESSION"
+it2 session set-badge "$SESSION" "🔍 PR #$PR_NUMBER"
 
 it2 session send-text "$SESSION" "cd ~/projects/myapp"
 
 # Fetch PR diff and review with Gemini
-it2 session send-text "$SESSION" "gh pr diff $PR_NUMBER > /tmp/pr_$PR_NUMBER.diff"
-it2 session send-text "$SESSION" "gemini -m gemini-2.5-pro -p 'Review this PR diff at /tmp/pr_$PR_NUMBER.diff. Focus on: correctness, security, performance, best practices. Provide specific line-by-line feedback.' > pr_${PR_NUMBER}_review.md"
+it2 session send-text "$SESSION" "mkdir -p ~/tmp && gh pr diff $PR_NUMBER > ~/tmp/pr_$PR_NUMBER.diff"
+it2 session send-text "$SESSION" "gemini --model auto -p 'Review this PR diff at ~/tmp/pr_$PR_NUMBER.diff. Focus on: correctness, security, performance, best practices. Provide specific line-by-line feedback.' > pr_${PR_NUMBER}_review.md"
 ```
 
 ---
@@ -549,9 +516,6 @@ it2 session send-text "$SESSION" "gemini -m gemini-2.5-pro -p 'Review this PR di
 # ~/.zshrc or ~/.bashrc
 export GOOGLE_API_KEY="your-key-here"
 
-# Use session variables for isolation
-it2 session set-variable user.google_api_key "key-here" "$SESSION"
-
 # Never commit API keys
 echo "GOOGLE_API_KEY=*" >> .gitignore
 ```
@@ -559,25 +523,8 @@ echo "GOOGLE_API_KEY=*" >> .gitignore
 ### 2. Model Selection Strategy
 
 ```bash
-# Use appropriate model for task
-choose_model() {
-    local task=$1
-
-    case $task in
-        "review"|"architecture")
-            echo "gemini-2.5-pro"  # Complex reasoning
-            ;;
-        "docs"|"tests")
-            echo "gemini-2.0-flash"  # Balanced
-            ;;
-        "summary"|"quick")
-            echo "gemini-2.5-flash-lite"  # Fast
-            ;;
-        *)
-            echo "gemini-flash-latest"  # Default
-            ;;
-    esac
-}
+# Let Gemini CLI route automatically.
+gemini --model auto -p "Review the current change"
 ```
 
 ### 3. Session Organization
@@ -586,10 +533,10 @@ choose_model() {
 # Use badges and titles for clarity
 SESSION=$(it2 session split --vertical --quiet)
 
-it2 session set-badge "💎 Gemini" "$SESSION"
+it2 session set-badge "$SESSION" "💎 Gemini"
 it2 session set-title "$SESSION" "Gemini: myapp"
-it2 session set-variable user.project "~/projects/myapp" "$SESSION"
-it2 session set-variable user.started_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SESSION"
+it2 session set-variable "$SESSION" user.project "~/projects/myapp"
+it2 session set-variable "$SESSION" user.started_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
 ### 4. Output Management
@@ -678,9 +625,9 @@ it2 session close "$SESSION_ID"
 SESSION_ID=$(create_gemini_session ~/project)
 ```
 
-#### 3a. Gemini Stuck at "Thinking" (99%/100%)
+#### 3a. Gemini Remains in the Thinking State
 
-**Observed Issue:** Gemini CLI may occasionally get stuck showing "gemini-2.5-pro (99%)" or "(100%)" without responding.
+If a request does not finish, interrupt it before starting another task.
 
 **Workarounds:**
 
@@ -738,7 +685,7 @@ gemini -p "Analyze src/ directory only"
 
 ### Gemini CLI Flags
 
-- `-m, --model` - Specify model (default: gemini-flash-latest)
+- `-m, --model` - Select a model (default: `auto`)
 - `-p, --prompt` - Non-interactive prompt
 - `-i, --prompt-interactive` - Start interactive after prompt
 - `--include-directories` - Additional context directories
@@ -753,17 +700,6 @@ gemini -p "Analyze src/ directory only"
 - `user.project` - Project directory
 - `user.started_at` - Session start timestamp
 
-### Model Capabilities
-
-| Model | Context Window | Best For |
-|-------|---------------|----------|
-| gemini-2.5-pro | 1M tokens | Complex reasoning, architecture analysis |
-| gemini-2.5-flash | 1M tokens | Balanced performance, general use |
-| gemini-2.5-flash-lite | 1M tokens | Fast responses, summaries |
-| gemini-2.0-flash | 1M tokens | Stable production deployments |
-
-**Note**: All models support text, images, and documents natively.
-
 ### Useful Commands
 
 ```bash
@@ -777,97 +713,8 @@ it2 session list --format json | jq -r '.[] | select(.badge == "💎") | .id' | 
 gemini --version
 
 # List available extensions
-gemini --list-extensions
+gemini extensions list
 ```
-
----
-
-## Comparison with Other AI CLI Tools
-
-Based on live testing with equal approval handling (2025-10-07, multiple test runs):
-
-### Gemini CLI vs Claude Code vs Codex CLI
-
-**Test Task**: Create Go CLI tool for JSON pretty-printing with colors
-
-| Tool | Completion | Approvals | Binary Built | Lines of Code | Automation Score |
-|------|------------|-----------|--------------|---------------|------------------|
-| **Gemini CLI** | ✅ 100% | 3 | ✅ Yes (built) | 72 | ⭐⭐⭐⭐⭐ (5/5) |
-| **Claude Code** | ✅ 100% | 1* | ❌ No | 119 | ⭐⭐⭐⭐ (4/5) |
-| **Codex CLI** | ✅ 100% | 0** | ❌ No | 158 | ⭐⭐ (2/5) |
-
-*Using "allow all edits" option reduces to single approval
-**Works silently but unreliable (sometimes stops mid-execution)
-
-### Key Differences
-
-**Gemini CLI Advantages**:
-- ✅ **Fewest approvals** (only 3 for complete task)
-- ✅ **Creates proper project structure** (separate `jsonpp/` directory)
-- ✅ **Auto-generates test files** (main_test.go)
-- ✅ **Self-tests before completion** (runs test JSON through binary)
-- ✅ **Declares completion clearly** ("The jsonpp tool is now working as expected")
-- ✅ **Most concise code** (72 lines vs 119-158)
-- ✅ **Sorts JSON keys** alphabetically (bonus feature)
-- ✅ **Builds working binary** automatically
-
-**Claude Code Advantages**:
-- ✅ **Single approval with "allow all"** option
-- ✅ **Granular control available** if needed
-- ✅ **Preserves JSON key order** (no sorting)
-- ✅ **Detailed implementation** (119 lines, multiple helper functions)
-- ✅ **Wanted to self-test** (had test ready)
-- ✅ **Clear status updates** throughout
-- ✅ **No external dependencies** (pure Go)
-
-**Codex CLI Issues**:
-- ⚠️ **Silent operation** (no visible approvals or status)
-- ⚠️ **No completion signals** (unclear when done)
-- ⚠️ **Buffer monitoring doesn't work** (appears empty)
-- ⚠️ **Inconsistent behavior** across runs
-- ⚠️ **Stdin issues** (echo piping fails, redirect works)
-- ⚠️ **Most verbose code** (158 lines)
-- ⚠️ **Requires file monitoring** to detect completion
-
-### Automation Comparison
-
-**Gemini** (Clean 3-approval pattern):
-```bash
-# Typical approvals for a complete task:
-# 1. Initial folder scan
-# 2. Run go mod init
-# 3. Create/test implementation
-# Total: ~3 approvals, clear completion message
-for i in {1..10}; do
-    if has_modal "$SID"; then approve "$SID"; fi
-    sleep 2
-done
-```
-
-**Claude** (Single "allow all" or granular):
-```bash
-# Option 1: Select "allow all edits" once
-approve_with_option "$SID" "2"  # Done in 1 approval
-
-# Option 2: Approve each action individually (many approvals)
-for i in {1..100}; do
-    if has_modal "$SID"; then approve "$SID"; fi
-    sleep 2
-done
-```
-
-**Codex** (Silent but unreliable):
-```bash
-# Works silently but may stop - monitor files instead
-while ! test -f main.go; do sleep 2; done
-# No completion message - must verify by testing
-```
-
-### Recommendation
-
-- **For automation**: Gemini CLI (only 3 approvals, clear completion, self-tests)
-- **For control**: Claude Code (single "allow all" or granular, clear status)
-- **Avoid for automation**: Codex CLI (silent, no completion signals, inconsistent)
 
 ---
 
@@ -877,4 +724,4 @@ while ! test -f main.go; do sleep 2; done
 - [Google AI Documentation](https://ai.google.dev/docs)
 - [Claude Code Integration Guide](./CLAUDE_CODE_INTEGRATION.md)
 - [OpenAI Codex Integration Guide](./OPENAI_CODEX_INTEGRATION.md)
-- [it2 Session Management](../README.md#session-management)
+- [it2 Session Management](./README.md#session-management)

@@ -174,7 +174,7 @@ When omitted, most commands use `$ITERM_SESSION_ID` (the current session).
 ## Links
 
 - [Go Reference](https://pkg.go.dev/github.com/tmc/it2)
-- [iTerm2 API Documentation](https://iterm2.com/documentation-api.html)
+- [iTerm2 Python API Documentation](https://iterm2.com/python-api/)
 - [Shell Integration Guide](https://iterm2.com/documentation-shell-integration.html)
 - [Claude Plugins Reference](docs/CLAUDE_PLUGINS_REFERENCE.md)
 

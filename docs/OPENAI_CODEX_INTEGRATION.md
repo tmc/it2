@@ -37,22 +37,16 @@ This guide demonstrates how to use `it2` (iTerm2 CLI) to automate OpenAI's Codex
 Codex is OpenAI's local coding agent that runs in your terminal. Unlike the deprecated Codex API (code-davinci-002), this is a standalone CLI tool that:
 
 - Runs locally on your computer
-- Uses codex-1 model (based on OpenAI o3, optimized for software engineering)
+- Uses the model configured for your Codex installation
 - Supports interactive and non-interactive modes
 - Can attach images, search files, and execute commands
-- Runs in cloud sandboxes for safety
+- Uses OS-level sandboxing and configurable approval policies
 
 ### When to Use Codex vs Other AI CLI Tools
 
-**Use Codex when**:
-- ✅ You need proper Go project structure (`cmd/` layout)
-- ✅ Working on experimental projects
-- ✅ You can actively monitor the session
-- ✅ You want detailed implementations (273 lines vs 106-171)
-
-**Consider alternatives when**:
-- ⭐ **Gemini CLI** - For automation (3-4 approvals, builds binaries automatically)
-- ⭐ **Claude Code** - For controlled workflows (granular approvals, detailed tracking)
+Use Codex when you want an interactive terminal coding agent or a
+non-interactive `codex exec` workflow. Choose tools based on the permissions,
+automation interface, and model access required by your project.
 
 **Known Issues**:
 - ⚠️ May stop mid-execution without clear error
@@ -78,7 +72,7 @@ Run Codex in a dedicated iTerm2 session:
 ```bash
 # Create session and start Codex
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "🤖 Codex" "$SESSION"
+it2 session set-badge "$SESSION" "🤖 Codex"
 it2 session send-text "$SESSION" "cd ~/my-project && codex 'Add unit tests for auth.ts'"
 ```
 
@@ -168,10 +162,10 @@ codex --image img1.png,img2.jpg "Summarize these diagrams"
 
 **Common Flags:**
 ```bash
-codex --model gpt-4o "Task description"               # Specify model
-codex --ask-for-approval "Refactor entire codebase"   # Ask before actions
-codex --full-auto "Run migrations"                    # No approval prompts
-codex --cd ~/project "Add feature"                    # Change directory first
+codex --model gpt-5.6 "Task description"                          # Specify model
+codex --ask-for-approval on-request "Refactor entire codebase"    # Ask when needed
+codex --sandbox workspace-write --ask-for-approval never "Run tests"
+codex --cd ~/project "Add feature"                                # Change directory first
 ```
 
 ---
@@ -183,9 +177,9 @@ codex --cd ~/project "Add feature"                    # Change directory first
 ```bash
 # Create session with configuration
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "🤖 Codex" "$SESSION"
-it2 session set-variable user.ai_type "codex" "$SESSION"
-it2 session set-variable user.project_dir "~/my-app" "$SESSION"
+it2 session set-badge "$SESSION" "🤖 Codex"
+it2 session set-variable "$SESSION" user.ai_type "codex"
+it2 session set-variable "$SESSION" user.project_dir "~/my-app"
 
 # Start Codex in the session
 it2 session send-text "$SESSION" "cd ~/my-app && codex 'Add authentication to the API'"
@@ -201,7 +195,7 @@ it2 session get-buffer "$SESSION" | tail -20
 it2 session get-info "$SESSION" --format json
 
 # Get session variables
-it2 session get-variable user.project_dir "$SESSION"
+it2 session get-variable "$SESSION" user.project_dir
 ```
 
 ### Listing Codex Sessions
@@ -225,17 +219,17 @@ Run Codex in multiple projects simultaneously:
 ```bash
 # Project 1: Add tests
 S1=$(it2 session split --quiet)
-it2 session set-badge "🧪 Tests" "$S1"
+it2 session set-badge "$S1" "🧪 Tests"
 it2 session send-text "$S1" "cd ~/project1 && codex exec 'Add unit tests for authentication'"
 
 # Project 2: Refactor
 S2=$(it2 session split --quiet)
-it2 session set-badge "🔧 Refactor" "$S2"
+it2 session set-badge "$S2" "🔧 Refactor"
 it2 session send-text "$S2" "cd ~/project2 && codex exec 'Refactor database queries for performance'"
 
 # Project 3: Update deps
 S3=$(it2 session split --quiet)
-it2 session set-badge "📦 Deps" "$S3"
+it2 session set-badge "$S3" "📦 Deps"
 it2 session send-text "$S3" "cd ~/project3 && codex exec 'Update dependencies and fix breaking changes'"
 ```
 
@@ -244,7 +238,7 @@ it2 session send-text "$S3" "cd ~/project3 && codex exec 'Update dependencies an
 ```bash
 # Create review session
 SESSION=$(it2 session split --horizontal --quiet)
-it2 session set-badge "👁️ Review" "$SESSION"
+it2 session set-badge "$SESSION" "👁️ Review"
 
 # Run comprehensive code review
 it2 session send-text "$SESSION" "cd ~/my-project"
@@ -263,7 +257,7 @@ Generate a comprehensive security review report.'"
 for file in src/utils/*.ts; do
     SESSION=$(it2 session split --quiet)
     filename=$(basename "$file")
-    it2 session set-badge "📝 $filename" "$SESSION"
+    it2 session set-badge "$SESSION" "📝 $filename"
     it2 session send-text "$SESSION" "cd ~/my-app && codex exec 'Add comprehensive JSDoc comments to $file'"
     sleep 1
 done
@@ -274,7 +268,7 @@ done
 ```bash
 # Generate tests for entire codebase
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "🧪 Test Gen" "$SESSION"
+it2 session set-badge "$SESSION" "🧪 Test Gen"
 
 it2 session send-text "$SESSION" "cd ~/my-project"
 it2 session send-text "$SESSION" "codex exec 'For each file in src/:
@@ -290,7 +284,7 @@ it2 session send-text "$SESSION" "codex exec 'For each file in src/:
 ```bash
 # Generate API documentation
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "📚 Docs" "$SESSION"
+it2 session set-badge "$SESSION" "📚 Docs"
 
 it2 session send-text "$SESSION" "cd ~/my-project"
 it2 session send-text "$SESSION" "codex exec 'Generate comprehensive API documentation:
@@ -307,11 +301,11 @@ it2 session send-text "$SESSION" "codex exec 'Generate comprehensive API documen
 # Refactor multiple projects with approval
 for project in frontend backend mobile; do
     SESSION=$(it2 session split --vertical --quiet)
-    it2 session set-badge "🔧 $project" "$SESSION"
-    it2 session set-variable user.ai_type "codex" "$SESSION"
-    it2 session set-variable user.project_name "$project" "$SESSION"
+    it2 session set-badge "$SESSION" "🔧 $project"
+    it2 session set-variable "$SESSION" user.ai_type "codex"
+    it2 session set-variable "$SESSION" user.project_name "$project"
 
-    it2 session send-text "$SESSION" "cd ~/$project && codex --ask-for-approval 'Migrate class components to React Hooks'"
+    it2 session send-text "$SESSION" "cd ~/$project && codex --ask-for-approval on-request 'Migrate class components to React Hooks'"
     sleep 2
 done
 ```
@@ -321,7 +315,7 @@ done
 ```bash
 # Fix bugs from issue tracker
 SESSION=$(it2 session split --horizontal --quiet)
-it2 session set-badge "🐛 BugFix" "$SESSION"
+it2 session set-badge "$SESSION" "🐛 BugFix"
 
 it2 session send-text "$SESSION" "cd ~/my-project"
 it2 session send-text "$SESSION" "codex exec 'Fix issue #42: Authentication fails on mobile.
@@ -337,7 +331,7 @@ Include:
 ```bash
 # Run CI/CD tasks with Codex
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "🔄 CI" "$SESSION"
+it2 session set-badge "$SESSION" "🔄 CI"
 
 it2 session send-text "$SESSION" "cd ~/my-project"
 it2 session send-text "$SESSION" "codex exec 'Run linter and auto-fix all issues'"
@@ -352,10 +346,10 @@ it2 session send-text "$SESSION" "codex exec 'Run security audit and fix vulnera
 ```bash
 # Implement new feature
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "✨ Feature" "$SESSION"
+it2 session set-badge "$SESSION" "✨ Feature"
 
 it2 session send-text "$SESSION" "cd ~/my-project"
-it2 session send-text "$SESSION" "codex --ask-for-approval 'Implement user profile editing feature:
+it2 session send-text "$SESSION" "codex --ask-for-approval on-request 'Implement user profile editing feature:
 1. Create necessary files and directories
 2. Implement core functionality
 3. Add unit and integration tests
@@ -368,7 +362,7 @@ it2 session send-text "$SESSION" "codex --ask-for-approval 'Implement user profi
 ```bash
 # Debug using screenshot
 SESSION=$(it2 session split --horizontal --quiet)
-it2 session set-badge "🖼️ Debug" "$SESSION"
+it2 session set-badge "$SESSION" "🖼️ Debug"
 
 it2 session send-text "$SESSION" "codex --image ~/Desktop/error-screenshot.png 'Explain this error and suggest fixes'"
 ```
@@ -381,11 +375,11 @@ it2 session send-text "$SESSION" "codex --image ~/Desktop/error-screenshot.png '
 
 ```bash
 # Use descriptive badges and metadata
-it2 session set-badge "🤖 Codex: MyProject" "$SESSION"
-it2 session set-variable user.ai_type "codex" "$SESSION"
-it2 session set-variable user.project_name "MyProject" "$SESSION"
-it2 session set-variable user.task_type "testing" "$SESSION"
-it2 session set-variable user.started_at "$(date +%s)" "$SESSION"
+it2 session set-badge "$SESSION" "🤖 Codex: MyProject"
+it2 session set-variable "$SESSION" user.ai_type "codex"
+it2 session set-variable "$SESSION" user.project_name "MyProject"
+it2 session set-variable "$SESSION" user.task_type "testing"
+it2 session set-variable "$SESSION" user.started_at "$(date +%s)"
 ```
 
 ### Non-Interactive Mode for Automation
@@ -402,10 +396,10 @@ codex exec "Task description"
 
 ```bash
 # Production changes: ask for approval
-it2 session send-text "$S" "cd ~/prod && codex --ask-for-approval 'Deploy changes'"
+it2 session send-text "$S" "cd ~/prod && codex --ask-for-approval on-request 'Deploy changes'"
 
-# Safe operations: full auto
-it2 session send-text "$S" "cd ~/proj && codex --full-auto 'Run tests'"
+# Non-interactive approvals within the workspace sandbox
+it2 session send-text "$S" "cd ~/proj && codex --sandbox workspace-write --ask-for-approval never 'Run tests'"
 ```
 
 ### Monitor Long-Running Sessions
@@ -526,7 +520,7 @@ it2 session get-buffer "$SESSION" | less
 ```bash
 # Resume last Codex session in new it2 session
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "🔄 Resume" "$SESSION"
+it2 session set-badge "$SESSION" "🔄 Resume"
 it2 session send-text "$SESSION" "codex resume --last"
 
 # Resume specific Codex session
@@ -538,7 +532,7 @@ it2 session send-text "$SESSION" "codex resume <CODEX_SESSION_ID>"
 ```bash
 # Review git diff before committing
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "🔍 Review" "$SESSION"
+it2 session set-badge "$SESSION" "🔍 Review"
 it2 session send-text "$SESSION" "cd ~/project && codex exec 'Review current git diff and suggest improvements before committing'"
 ```
 
@@ -547,21 +541,21 @@ it2 session send-text "$SESSION" "cd ~/project && codex exec 'Review current git
 ```bash
 # Stage 1: Analysis
 S1=$(it2 session split --quiet)
-it2 session set-badge "1️⃣ Analysis" "$S1"
+it2 session set-badge "$S1" "1️⃣ Analysis"
 it2 session send-text "$S1" "cd ~/project && codex exec 'Analyze codebase for refactoring opportunities'"
 
 sleep 30  # Wait for analysis
 
 # Stage 2: Refactoring
 S2=$(it2 session split --quiet)
-it2 session set-badge "2️⃣ Refactor" "$S2"
+it2 session set-badge "$S2" "2️⃣ Refactor"
 it2 session send-text "$S2" "cd ~/project && codex exec 'Apply recommended refactorings'"
 
 sleep 30  # Wait for refactoring
 
 # Stage 3: Testing
 S3=$(it2 session split --quiet)
-it2 session set-badge "3️⃣ Tests" "$S3"
+it2 session set-badge "$S3" "3️⃣ Tests"
 it2 session send-text "$S3" "cd ~/project && codex exec 'Run all tests and fix failures'"
 ```
 
@@ -580,11 +574,11 @@ codex resume [--last | <ID>]    # Resume sessions
 ### Common Flags
 
 ```bash
---model, -m <model>        # Specify model (gpt-4, gpt-4o, etc.)
---ask-for-approval, -a     # Request approval before actions
---full-auto                # No approval prompts
---cd, -C <dir>             # Change directory first
---image, -i <path>         # Attach images
+--model, -m <model>                  # Override the configured model
+--ask-for-approval, -a <policy>      # untrusted, on-request, or never
+--sandbox, -s <mode>                 # read-only, workspace-write, or danger-full-access
+--cd, -C <dir>                       # Change directory first
+--image, -i <path>                   # Attach images
 ```
 
 ### it2 Session Variables for Codex
@@ -619,13 +613,13 @@ it2 session get-buffer <session-id>
 it2 session get-info <session-id> --format json
 
 # Set session badge
-it2 session set-badge "🤖 Codex" <session-id>
+it2 session set-badge <session-id> "🤖 Codex"
 
 # Set session variable
-it2 session set-variable user.ai_type "codex" <session-id>
+it2 session set-variable <session-id> user.ai_type "codex"
 
 # Get session variable
-it2 session get-variable user.project_dir <session-id>
+it2 session get-variable <session-id> user.project_dir
 ```
 
 ---
@@ -650,19 +644,19 @@ for p in app1 app2 app3; do S=$(it2 session split --quiet); it2 session send-tex
 ```bash
 # Morning code review routine
 SESSION=$(it2 session split --vertical --quiet)
-it2 session set-badge "☀️ Morning Review" "$SESSION"
+it2 session set-badge "$SESSION" "☀️ Morning Review"
 it2 session send-text "$SESSION" "cd ~/work"
 it2 session send-text "$SESSION" "codex exec 'Review all changes from yesterday and create summary'"
 
 # Pre-commit check
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "✅ Pre-commit" "$SESSION"
+it2 session set-badge "$SESSION" "✅ Pre-commit"
 it2 session send-text "$SESSION" "cd ~/project"
 it2 session send-text "$SESSION" "codex exec 'Run linter, tests, and security scan'"
 
 # Documentation update
 SESSION=$(it2 session split --quiet)
-it2 session set-badge "📖 Docs" "$SESSION"
+it2 session set-badge "$SESSION" "📖 Docs"
 it2 session send-text "$SESSION" "cd ~/repo"
 it2 session send-text "$SESSION" "codex exec 'Update README.md with latest features and API changes'"
 ```
@@ -761,11 +755,11 @@ Use Gemini (3 approvals, auto-tests) or Claude ("allow all" = 1 approval) instea
 
 ## See Also
 
-- [Codex CLI Documentation](https://github.com/openai/codex)
-- [Codex Getting Started Guide](https://github.com/openai/codex/blob/main/docs/getting-started.md)
+- [Codex CLI Documentation](https://developers.openai.com/codex/cli/)
+- [Codex CLI command reference](https://developers.openai.com/codex/cli/reference/)
 - [Claude Code Integration Guide](./CLAUDE_CODE_INTEGRATION.md)
 - [Gemini CLI Integration Guide](./GEMINI_CLI_INTEGRATION.md)
-- [it2 Session Management](../README.md#session-management)
+- [it2 Session Management](./README.md#session-management)
 
 ---
 

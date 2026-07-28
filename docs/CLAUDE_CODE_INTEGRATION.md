@@ -771,7 +771,7 @@ For Claude Code configuration file locations, see the [official documentation](h
 ## See Also
 
 - **[it2 Repository](https://github.com/tmc/it2)** - Main it2 CLI repository
-- **[it2 Automation Best Practices](../.claude/it2-automation.md)** - Core automation patterns
+- **[it2 Automation Cookbook](./AUTOMATION_COOKBOOK.md)** - Core automation patterns
 - **[Claude Code Plugins](https://docs.claude.com/en/docs/claude-code/plugins)** - Official plugin documentation
 - **[Claude Code Marketplaces](https://docs.claude.com/en/docs/claude-code/plugin-marketplaces)** - Marketplace guide
 - **[Gemini CLI Integration](./GEMINI_CLI_INTEGRATION.md)** - Alternative AI CLI tool
