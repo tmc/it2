@@ -1,31 +1,53 @@
 package main
 
+//go:generate go run . --hierarchy --doc-path ../../docs
+
 import (
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/cobra/doc"
 	"github.com/spf13/pflag"
+	"github.com/tmc/it2/internal/cmd/alert"
+	"github.com/tmc/it2/internal/cmd/annotation"
 	"github.com/tmc/it2/internal/cmd/app"
 	"github.com/tmc/it2/internal/cmd/arrangement"
+	"github.com/tmc/it2/internal/cmd/artifact"
+	"github.com/tmc/it2/internal/cmd/attention"
 	"github.com/tmc/it2/internal/cmd/auth"
 	"github.com/tmc/it2/internal/cmd/badge"
 	"github.com/tmc/it2/internal/cmd/broadcast"
 	"github.com/tmc/it2/internal/cmd/color"
+	"github.com/tmc/it2/internal/cmd/control"
+	"github.com/tmc/it2/internal/cmd/event"
+	"github.com/tmc/it2/internal/cmd/filepanel"
+	"github.com/tmc/it2/internal/cmd/focus"
 	"github.com/tmc/it2/internal/cmd/job"
+	"github.com/tmc/it2/internal/cmd/keyboard"
+	"github.com/tmc/it2/internal/cmd/lifecycle"
 	"github.com/tmc/it2/internal/cmd/notification"
+	"github.com/tmc/it2/internal/cmd/notify"
+	"github.com/tmc/it2/internal/cmd/plugins"
+	"github.com/tmc/it2/internal/cmd/preference"
 	"github.com/tmc/it2/internal/cmd/profile"
 	"github.com/tmc/it2/internal/cmd/prompt"
 	"github.com/tmc/it2/internal/cmd/selection"
 	"github.com/tmc/it2/internal/cmd/session"
+	"github.com/tmc/it2/internal/cmd/setup"
+	"github.com/tmc/it2/internal/cmd/shell"
+	"github.com/tmc/it2/internal/cmd/shortcuts"
+	"github.com/tmc/it2/internal/cmd/snippet"
 	"github.com/tmc/it2/internal/cmd/statusbar"
+	"github.com/tmc/it2/internal/cmd/subscribe"
 	"github.com/tmc/it2/internal/cmd/tab"
 	"github.com/tmc/it2/internal/cmd/text"
 	"github.com/tmc/it2/internal/cmd/tmux"
+	"github.com/tmc/it2/internal/cmd/transaction"
+	"github.com/tmc/it2/internal/cmd/trigger"
+	"github.com/tmc/it2/internal/cmd/utility"
 	"github.com/tmc/it2/internal/cmd/variable"
 	"github.com/tmc/it2/internal/cmd/window"
 	"github.com/tmc/it2/internal/docs"
@@ -47,12 +69,15 @@ type CommandGroup struct {
 	Commands    []CommandInfo `json:"commands"`
 }
 
-// CommandHierarchy represents the full command hierarchy
+// CommandHierarchy represents the full command hierarchy.
+//
+// The output is a pure function of the command tree so that regenerating a
+// checked-in hierarchy produces no diff, which lets check-docs run as a
+// verification step rather than a mutation.
 type CommandHierarchy struct {
 	CLI           CommandInfo    `json:"cli"`
 	Groups        []CommandGroup `json:"groups"`
 	TotalCommands int            `json:"total_commands"`
-	GeneratedAt   string         `json:"generated_at"`
 }
 
 func main() {
@@ -127,6 +152,7 @@ It supports both traditional flat command syntax and intuitive hierarchical navi
 	}
 
 	// Add command groups
+	rootCmd.AddGroup(&cobra.Group{ID: "shortcuts", Title: "Quick Access Commands"})
 	rootCmd.AddGroup(&cobra.Group{ID: "core", Title: "Core Operations"})
 	rootCmd.AddGroup(&cobra.Group{ID: "content", Title: "Content & Text"})
 	rootCmd.AddGroup(&cobra.Group{ID: "config", Title: "Configuration"})
@@ -137,6 +163,18 @@ It supports both traditional flat command syntax and intuitive hierarchical navi
 	rootCmd.PersistentFlags().String("url", "", "WebSocket URL for iTerm2 API")
 	rootCmd.PersistentFlags().Duration("timeout", 0, "Timeout for API operations")
 	rootCmd.PersistentFlags().String("format", "text", "Output format (text, json, yaml)")
+
+	rootCmd.AddCommand(
+		&cobra.Command{Use: "completion [bash|zsh|fish|powershell]", Short: "Generate completion scripts for various shells"},
+		newConfigCommand(),
+		&cobra.Command{Use: "quickstart", Short: "Get started with it2 - comprehensive guide for core workflows"},
+		&cobra.Command{Use: "prime", Short: "Output multi-agent communication guidelines for Claude sessions"},
+		&cobra.Command{Use: "version", Short: "Print the it2 CLI version"},
+		setup.NewCommand(),
+		shortcuts.NewGetScreenCommand(),
+		shortcuts.NewGetBufferCommand(),
+		shortcuts.NewSplitCommand(),
+	)
 
 	// Core Operations - primary user-facing commands
 	sessionCmd := session.NewCommand()
@@ -215,7 +253,64 @@ It supports both traditional flat command syntax and intuitive hierarchical navi
 	tmuxCmd.GroupID = "advanced"
 	rootCmd.AddCommand(tmuxCmd)
 
+	rootCmd.AddCommand(
+		artifact.NewCommand(),
+		attention.NewCommand(),
+		notify.NewCommand(),
+		plugins.NewCommand(),
+		shell.NewCommand(),
+		subscribe.NewCommand(),
+	)
+
+	hidden := []*cobra.Command{
+		alert.NewCommand(),
+		annotation.NewCommand(),
+		control.NewCommand(),
+		event.NewCommand(),
+		filepanel.NewCommand(),
+		focus.NewCommand(),
+		keyboard.NewCommand(),
+		lifecycle.NewCommand(),
+		preference.NewCommand(),
+		snippet.NewCommand(),
+		transaction.NewCommand(),
+		trigger.NewCommand(),
+		utility.NewCommand(),
+	}
+	for _, cmd := range hidden {
+		cmd.Hidden = true
+		rootCmd.AddCommand(cmd)
+	}
+
+	toolCmd := &cobra.Command{
+		Use:        "tool",
+		Short:      "[DEPRECATED] Use 'it2 plugin' instead",
+		Hidden:     true,
+		Deprecated: "use 'it2 plugin' instead",
+	}
+	pluginCmd := plugins.NewCommand()
+	for _, cmd := range pluginCmd.Commands() {
+		toolCmd.AddCommand(cmd)
+	}
+	for _, group := range pluginCmd.Groups() {
+		toolCmd.AddGroup(group)
+	}
+	rootCmd.AddCommand(toolCmd)
+
 	return rootCmd
+}
+
+func newConfigCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "config",
+		Short: "Manage it2 configuration",
+	}
+	cmd.AddCommand(
+		&cobra.Command{Use: "show", Short: "Show current configuration"},
+		&cobra.Command{Use: "path", Short: "Show configuration file path"},
+		&cobra.Command{Use: "init", Short: "Create default configuration file"},
+	)
+	return cmd
 }
 
 func filePrepender(filename string) string {
@@ -264,7 +359,6 @@ func buildCommandHierarchy(rootCmd *cobra.Command) CommandHierarchy {
 		CLI:           cliInfo,
 		Groups:        groups,
 		TotalCommands: totalCommands,
-		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
 	}
 }
 

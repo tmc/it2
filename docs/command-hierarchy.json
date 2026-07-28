@@ -132,6 +132,75 @@
         ]
       },
       {
+        "name": "artifact",
+        "short": "Manage session artifacts and attachments",
+        "path": "it2 artifact",
+        "subcommands": [
+          {
+            "name": "add",
+            "short": "Add an artifact to a session",
+            "path": "it2 artifact add"
+          },
+          {
+            "name": "append",
+            "short": "Append data to a JSONL artifact",
+            "path": "it2 artifact append"
+          },
+          {
+            "name": "delete",
+            "short": "Delete an artifact",
+            "path": "it2 artifact delete"
+          },
+          {
+            "name": "diff",
+            "short": "Show diff between two artifacts",
+            "path": "it2 artifact diff"
+          },
+          {
+            "name": "get",
+            "short": "Get an artifact's contents",
+            "path": "it2 artifact get"
+          },
+          {
+            "name": "list",
+            "short": "List all artifacts for a session",
+            "path": "it2 artifact list"
+          }
+        ]
+      },
+      {
+        "name": "attention",
+        "short": "Request attention with visual effects",
+        "path": "it2 attention",
+        "subcommands": [
+          {
+            "name": "fireworks",
+            "short": "Show fireworks animation",
+            "path": "it2 attention fireworks"
+          },
+          {
+            "name": "flash",
+            "short": "Flash the screen",
+            "path": "it2 attention flash"
+          },
+          {
+            "name": "once",
+            "short": "Bounce dock icon once",
+            "path": "it2 attention once"
+          },
+          {
+            "name": "start",
+            "short": "Start bouncing dock icon continuously",
+            "path": "it2 attention start"
+          },
+          {
+            "name": "stop",
+            "short": "Stop bouncing dock icon",
+            "path": "it2 attention stop"
+          }
+        ]
+      },
+      {
         "name": "auth",
         "short": "Manage iTerm2 API authentication",
         "path": "it2 auth",
@@ -142,9 +211,19 @@
             "path": "it2 auth check"
           },
           {
+            "name": "enable",
+            "short": "Enable iTerm2 API automation",
+            "path": "it2 auth enable"
+          },
+          {
             "name": "request",
             "short": "Request authentication from iTerm2",
             "path": "it2 auth request"
+          },
+          {
+            "name": "status",
+            "short": "Check iTerm2 API automation status",
+            "path": "it2 auth status"
           }
         ]
       },
@@ -247,6 +326,43 @@
         ]
       },
       {
+        "name": "completion",
+        "short": "Generate completion scripts for various shells",
+        "path": "it2 completion"
+      },
+      {
+        "name": "config",
+        "short": "Manage it2 configuration",
+        "path": "it2 config",
+        "subcommands": [
+          {
+            "name": "init",
+            "short": "Create default configuration file",
+            "path": "it2 config init"
+          },
+          {
+            "name": "path",
+            "short": "Show configuration file path",
+            "path": "it2 config path"
+          },
+          {
+            "name": "show",
+            "short": "Show current configuration",
+            "path": "it2 config show"
+          }
+        ]
+      },
+      {
+        "name": "get-buffer",
+        "short": "Get buffer contents with scrollback (shortcut for session get-buffer)",
+        "path": "it2 get-buffer"
+      },
+      {
+        "name": "get-screen",
+        "short": "Get current screen contents (shortcut for session get-screen)",
+        "path": "it2 get-screen"
+      },
+      {
         "name": "job",
         "short": "Monitor jobs in iTerm2 sessions",
         "path": "it2 job",
@@ -289,16 +405,38 @@
             "path": "it2 notification subscribe"
           },
           {
-            "name": "test",
-            "short": "Test notification functionality",
-            "path": "it2 notification test"
-          },
-          {
             "name": "unsubscribe",
             "short": "Unsubscribe from iTerm2 notifications",
             "path": "it2 notification unsubscribe"
           }
         ]
+      },
+      {
+        "name": "notify",
+        "short": "Post macOS notification",
+        "path": "it2 notify"
+      },
+      {
+        "name": "plugin",
+        "short": "Manage and run it2 plugins",
+        "path": "it2 plugin",
+        "subcommands": [
+          {
+            "name": "list",
+            "short": "List discovered plugins",
+            "path": "it2 plugin list"
+          },
+          {
+            "name": "run",
+            "short": "Run a plugin by name",
+            "path": "it2 plugin run"
+          }
+        ]
+      },
+      {
+        "name": "prime",
+        "short": "Output multi-agent communication guidelines for Claude sessions",
+        "path": "it2 prime"
       },
       {
         "name": "profile",
@@ -429,8 +567,13 @@
         ]
       },
       {
+        "name": "quickstart",
+        "short": "Get started with it2 - comprehensive guide for core workflows",
+        "path": "it2 quickstart"
+      },
+      {
         "name": "selection",
-        "short": "Text selection operations in iTerm2",
+        "short": "Manage text selection",
         "path": "it2 selection",
         "subcommands": [
           {
@@ -456,34 +599,68 @@
         "path": "it2 session",
         "subcommands": [
           {
+            "name": "artifacts",
+            "short": "Manage session artifact directories",
+            "path": "it2 session artifacts",
+            "subcommands": [
+              {
+                "name": "directory",
+                "short": "Get the artifacts directory path for a session",
+                "path": "it2 session artifacts directory"
+              },
+              {
+                "name": "list",
+                "short": "List all files in a session's artifacts directory",
+                "path": "it2 session artifacts list"
+              },
+              {
+                "name": "open",
+                "short": "Open artifacts directory in Finder/file manager",
+                "path": "it2 session artifacts open"
+              }
+            ]
+          },
+          {
             "name": "autorespond",
             "short": "Monitor and automatically respond to session prompts",
             "path": "it2 session autorespond"
           },
           {
-            "name": "clear-badge",
-            "short": "Clear the badge of a session",
-            "path": "it2 session clear-badge"
+            "name": "badge",
+            "short": "Manage session badges",
+            "path": "it2 session badge",
+            "subcommands": [
+              {
+                "name": "clear",
+                "short": "Clear a session's badge",
+                "path": "it2 session badge clear"
+              },
+              {
+                "name": "get",
+                "short": "Get a session's badge text",
+                "path": "it2 session badge get"
+              },
+              {
+                "name": "set",
+                "short": "Set a session's badge text",
+                "path": "it2 session badge set"
+              }
+            ]
           },
           {
-            "name": "clear-title",
-            "short": "Clear the title of a session",
-            "path": "it2 session clear-title"
+            "name": "bury",
+            "short": "Bury a session (hide it while keeping it alive)",
+            "path": "it2 session bury"
           },
           {
             "name": "close",
-            "short": "Close a session",
+            "short": "Close one or more sessions",
             "path": "it2 session close"
           },
           {
             "name": "copy",
             "short": "Copy current selection to clipboard",
             "path": "it2 session copy"
-          },
-          {
-            "name": "create",
-            "short": "Create a new session",
-            "path": "it2 session create"
           },
           {
             "name": "current",
@@ -499,11 +676,6 @@
             "name": "focused",
             "short": "Get the currently focused session ID",
             "path": "it2 session focused"
-          },
-          {
-            "name": "get-badge",
-            "short": "Get the badge of a session",
-            "path": "it2 session get-badge"
           },
           {
             "name": "get-buffer",
@@ -526,11 +698,6 @@
             "path": "it2 session get-screen"
           },
           {
-            "name": "get-title",
-            "short": "Get the title of a session",
-            "path": "it2 session get-title"
-          },
-          {
             "name": "has-shell-integration",
             "short": "Check if shell integration is enabled for a session",
             "path": "it2 session has-shell-integration"
@@ -541,14 +708,86 @@
             "path": "it2 session list"
           },
           {
+            "name": "list-buried",
+            "short": "List all buried sessions",
+            "path": "it2 session list-buried"
+          },
+          {
+            "name": "lookup",
+            "short": "Look up session relationships and hierarchy",
+            "path": "it2 session lookup",
+            "subcommands": [
+              {
+                "name": "above",
+                "short": "Look up the pane immediately above",
+                "path": "it2 session lookup above"
+              },
+              {
+                "name": "after",
+                "short": "Look up the pane immediately after (right or below)",
+                "path": "it2 session lookup after"
+              },
+              {
+                "name": "ancestors",
+                "short": "Look up all ancestor sessions",
+                "path": "it2 session lookup ancestors"
+              },
+              {
+                "name": "before",
+                "short": "Look up the pane immediately before (left or above)",
+                "path": "it2 session lookup before"
+              },
+              {
+                "name": "children",
+                "short": "Look up immediate children sessions",
+                "path": "it2 session lookup children"
+              },
+              {
+                "name": "descendants",
+                "short": "Look up all descendant sessions",
+                "path": "it2 session lookup descendants"
+              },
+              {
+                "name": "lineage",
+                "short": "Look up complete lineage (ancestors and descendants)",
+                "path": "it2 session lookup lineage"
+              },
+              {
+                "name": "parent",
+                "short": "Look up the parent session ID",
+                "path": "it2 session lookup parent"
+              },
+              {
+                "name": "siblings",
+                "short": "Look up sibling sessions",
+                "path": "it2 session lookup siblings"
+              },
+              {
+                "name": "split-root",
+                "short": "Look up the root session of a split tree",
+                "path": "it2 session lookup split-root"
+              },
+              {
+                "name": "tab",
+                "short": "Look up which tab contains a session",
+                "path": "it2 session lookup tab"
+              },
+              {
+                "name": "window",
+                "short": "Look up which window contains a session",
+                "path": "it2 session lookup window"
+              }
+            ]
+          },
+          {
             "name": "monitor",
             "short": "Monitor session events in real-time",
             "path": "it2 session monitor"
           },
           {
-            "name": "parent",
-            "short": "Get the parent session ID of a session",
-            "path": "it2 session parent"
+            "name": "move",
+            "short": "Move a session to be a split pane next to another session",
+            "path": "it2 session move"
           },
           {
             "name": "paste",
@@ -605,9 +844,24 @@
             "path": "it2 session prompt"
           },
           {
+            "name": "resize",
+            "short": "Resize a pane in a split layout",
+            "path": "it2 session resize"
+          },
+          {
             "name": "restart",
             "short": "Restart a session",
             "path": "it2 session restart"
+          },
+          {
+            "name": "restore",
+            "short": "Restore a buried session",
+            "path": "it2 session restore"
+          },
+          {
+            "name": "run",
+            "short": "Send text to a session and execute it (appends newline)",
+            "path": "it2 session run"
           },
           {
             "name": "select",
@@ -625,16 +879,6 @@
             "path": "it2 session send-text"
           },
           {
-            "name": "set-badge",
-            "short": "Set the badge of a session",
-            "path": "it2 session set-badge"
-          },
-          {
-            "name": "set-title",
-            "short": "Set the title of a session",
-            "path": "it2 session set-title"
-          },
-          {
             "name": "split",
             "short": "Split a session pane",
             "path": "it2 session split"
@@ -645,9 +889,41 @@
             "path": "it2 session splits"
           },
           {
+            "name": "subscribe",
+            "short": "Subscribe to raw session notifications",
+            "path": "it2 session subscribe"
+          },
+          {
+            "name": "tag",
+            "short": "Manage session tags for correlation and metadata",
+            "path": "it2 session tag"
+          },
+          {
             "name": "tail",
-            "short": "Continuously monitor session output (like tail -f)",
+            "short": "Display session output (like tail, use -f to follow)",
             "path": "it2 session tail"
+          },
+          {
+            "name": "title",
+            "short": "Manage session titles",
+            "path": "it2 session title",
+            "subcommands": [
+              {
+                "name": "clear",
+                "short": "Clear a session's custom title",
+                "path": "it2 session title clear"
+              },
+              {
+                "name": "get",
+                "short": "Get a session's title",
+                "path": "it2 session title get"
+              },
+              {
+                "name": "set",
+                "short": "Set a session's title",
+                "path": "it2 session title set"
+              }
+            ]
           },
           {
             "name": "variable",
@@ -678,10 +954,37 @@
           },
           {
             "name": "watch",
-            "short": "Watch sessions and provide status overview",
+            "short": "Watch session for state transitions",
             "path": "it2 session watch"
           }
         ]
+      },
+      {
+        "name": "setup",
+        "short": "Bootstrap iTerm2 and it2 for first use",
+        "path": "it2 setup"
+      },
+      {
+        "name": "shell",
+        "short": "Shell state detection and prompt tracking",
+        "path": "it2 shell",
+        "subcommands": [
+          {
+            "name": "state",
+            "short": "Check if shell is ready for input",
+            "path": "it2 shell state"
+          },
+          {
+            "name": "wait-for-prompt",
+            "short": "Wait until shell prompt appears",
+            "path": "it2 shell wait-for-prompt"
+          }
+        ]
+      },
+      {
+        "name": "split",
+        "short": "Split a session pane (shortcut for session split)",
+        "path": "it2 split"
       },
       {
         "name": "statusbar",
@@ -696,15 +999,15 @@
         ]
       },
       {
+        "name": "subscribe",
+        "short": "Subscribe to iTerm2 notifications",
+        "path": "it2 subscribe"
+      },
+      {
         "name": "tab",
         "short": "Manage iTerm2 tabs",
         "path": "it2 tab",
         "subcommands": [
-          {
-            "name": "activate",
-            "short": "Activate a tab",
-            "path": "it2 tab activate"
-          },
           {
             "name": "clear-color",
             "short": "Clear the color of a tab",
@@ -729,6 +1032,11 @@
             "name": "current",
             "short": "Show the current tab ID",
             "path": "it2 tab current"
+          },
+          {
+            "name": "focus",
+            "short": "Focus a tab",
+            "path": "it2 tab focus"
           },
           {
             "name": "get-color",
@@ -774,6 +1082,11 @@
             "name": "splits",
             "short": "Show split pane layout and coordinates",
             "path": "it2 tab splits"
+          },
+          {
+            "name": "tree",
+            "short": "Show split tree structure for a tab",
+            "path": "it2 tab tree"
           }
         ]
       },
@@ -794,7 +1107,7 @@
           },
           {
             "name": "get-buffer",
-            "short": "Get buffer contents of a session (alias to 'session get-buffer')",
+            "short": "Get buffer contents (moved to 'session get-buffer')",
             "path": "it2 text get-buffer"
           },
           {
@@ -809,7 +1122,7 @@
           },
           {
             "name": "get-screen",
-            "short": "Get current screen contents of a session",
+            "short": "Get screen contents (moved to 'session get-screen')",
             "path": "it2 text get-screen"
           },
           {
@@ -839,7 +1152,7 @@
           },
           {
             "name": "send",
-            "short": "Send text to a session",
+            "short": "Send text (moved to 'session send-text')",
             "path": "it2 text send"
           },
           {
@@ -934,6 +1247,11 @@
         ]
       },
       {
+        "name": "version",
+        "short": "Print the it2 CLI version",
+        "path": "it2 version"
+      },
+      {
         "name": "window",
         "short": "Manage iTerm2 windows or navigate to window context",
         "path": "it2 window",
@@ -987,12 +1305,38 @@
             "name": "set-title",
             "short": "Set the title of a window",
             "path": "it2 window set-title"
+          },
+          {
+            "name": "tree",
+            "short": "Show split tree structure for a window",
+            "path": "it2 window tree"
           }
         ]
       }
     ]
   },
   "groups": [
+    {
+      "id": "shortcuts",
+      "title": "Quick Access Commands",
+      "commands": [
+        {
+          "name": "get-buffer",
+          "short": "Get buffer contents with scrollback (shortcut for session get-buffer)",
+          "path": "it2 get-buffer"
+        },
+        {
+          "name": "get-screen",
+          "short": "Get current screen contents (shortcut for session get-screen)",
+          "path": "it2 get-screen"
+        },
+        {
+          "name": "split",
+          "short": "Split a session pane (shortcut for session split)",
+          "path": "it2 split"
+        }
+      ]
+    },
     {
       "id": "core",
       "title": "Core Operations",
@@ -1088,39 +1432,110 @@
           ]
         },
         {
+          "name": "artifact",
+          "short": "Manage session artifacts and attachments",
+          "path": "it2 artifact",
+          "subcommands": [
+            {
+              "name": "add",
+              "short": "Add an artifact to a session",
+              "path": "it2 artifact add"
+            },
+            {
+              "name": "append",
+              "short": "Append data to a JSONL artifact",
+              "path": "it2 artifact append"
+            },
+            {
+              "name": "delete",
+              "short": "Delete an artifact",
+              "path": "it2 artifact delete"
+            },
+            {
+              "name": "diff",
+              "short": "Show diff between two artifacts",
+              "path": "it2 artifact diff"
+            },
+            {
+              "name": "get",
+              "short": "Get an artifact's contents",
+              "path": "it2 artifact get"
+            },
+            {
+              "name": "list",
+              "short": "List all artifacts for a session",
+              "path": "it2 artifact list"
+            }
+          ]
+        },
+        {
           "name": "session",
           "short": "Manage iTerm2 sessions",
           "path": "it2 session",
           "subcommands": [
+            {
+              "name": "artifacts",
+              "short": "Manage session artifact directories",
+              "path": "it2 session artifacts",
+              "subcommands": [
+                {
+                  "name": "directory",
+                  "short": "Get the artifacts directory path for a session",
+                  "path": "it2 session artifacts directory"
+                },
+                {
+                  "name": "list",
+                  "short": "List all files in a session's artifacts directory",
+                  "path": "it2 session artifacts list"
+                },
+                {
+                  "name": "open",
+                  "short": "Open artifacts directory in Finder/file manager",
+                  "path": "it2 session artifacts open"
+                }
+              ]
+            },
             {
               "name": "autorespond",
               "short": "Monitor and automatically respond to session prompts",
               "path": "it2 session autorespond"
             },
             {
-              "name": "clear-badge",
-              "short": "Clear the badge of a session",
-              "path": "it2 session clear-badge"
+              "name": "badge",
+              "short": "Manage session badges",
+              "path": "it2 session badge",
+              "subcommands": [
+                {
+                  "name": "clear",
+                  "short": "Clear a session's badge",
+                  "path": "it2 session badge clear"
+                },
+                {
+                  "name": "get",
+                  "short": "Get a session's badge text",
+                  "path": "it2 session badge get"
+                },
+                {
+                  "name": "set",
+                  "short": "Set a session's badge text",
+                  "path": "it2 session badge set"
+                }
+              ]
             },
             {
-              "name": "clear-title",
-              "short": "Clear the title of a session",
-              "path": "it2 session clear-title"
+              "name": "bury",
+              "short": "Bury a session (hide it while keeping it alive)",
+              "path": "it2 session bury"
             },
             {
               "name": "close",
-              "short": "Close a session",
+              "short": "Close one or more sessions",
               "path": "it2 session close"
             },
             {
               "name": "copy",
               "short": "Copy current selection to clipboard",
               "path": "it2 session copy"
-            },
-            {
-              "name": "create",
-              "short": "Create a new session",
-              "path": "it2 session create"
             },
             {
               "name": "current",
@@ -1136,11 +1551,6 @@
               "name": "focused",
               "short": "Get the currently focused session ID",
               "path": "it2 session focused"
-            },
-            {
-              "name": "get-badge",
-              "short": "Get the badge of a session",
-              "path": "it2 session get-badge"
             },
             {
               "name": "get-buffer",
@@ -1163,11 +1573,6 @@
               "path": "it2 session get-screen"
             },
             {
-              "name": "get-title",
-              "short": "Get the title of a session",
-              "path": "it2 session get-title"
-            },
-            {
               "name": "has-shell-integration",
               "short": "Check if shell integration is enabled for a session",
               "path": "it2 session has-shell-integration"
@@ -1178,14 +1583,86 @@
               "path": "it2 session list"
             },
             {
+              "name": "list-buried",
+              "short": "List all buried sessions",
+              "path": "it2 session list-buried"
+            },
+            {
+              "name": "lookup",
+              "short": "Look up session relationships and hierarchy",
+              "path": "it2 session lookup",
+              "subcommands": [
+                {
+                  "name": "above",
+                  "short": "Look up the pane immediately above",
+                  "path": "it2 session lookup above"
+                },
+                {
+                  "name": "after",
+                  "short": "Look up the pane immediately after (right or below)",
+                  "path": "it2 session lookup after"
+                },
+                {
+                  "name": "ancestors",
+                  "short": "Look up all ancestor sessions",
+                  "path": "it2 session lookup ancestors"
+                },
+                {
+                  "name": "before",
+                  "short": "Look up the pane immediately before (left or above)",
+                  "path": "it2 session lookup before"
+                },
+                {
+                  "name": "children",
+                  "short": "Look up immediate children sessions",
+                  "path": "it2 session lookup children"
+                },
+                {
+                  "name": "descendants",
+                  "short": "Look up all descendant sessions",
+                  "path": "it2 session lookup descendants"
+                },
+                {
+                  "name": "lineage",
+                  "short": "Look up complete lineage (ancestors and descendants)",
+                  "path": "it2 session lookup lineage"
+                },
+                {
+                  "name": "parent",
+                  "short": "Look up the parent session ID",
+                  "path": "it2 session lookup parent"
+                },
+                {
+                  "name": "siblings",
+                  "short": "Look up sibling sessions",
+                  "path": "it2 session lookup siblings"
+                },
+                {
+                  "name": "split-root",
+                  "short": "Look up the root session of a split tree",
+                  "path": "it2 session lookup split-root"
+                },
+                {
+                  "name": "tab",
+                  "short": "Look up which tab contains a session",
+                  "path": "it2 session lookup tab"
+                },
+                {
+                  "name": "window",
+                  "short": "Look up which window contains a session",
+                  "path": "it2 session lookup window"
+                }
+              ]
+            },
+            {
               "name": "monitor",
               "short": "Monitor session events in real-time",
               "path": "it2 session monitor"
             },
             {
-              "name": "parent",
-              "short": "Get the parent session ID of a session",
-              "path": "it2 session parent"
+              "name": "move",
+              "short": "Move a session to be a split pane next to another session",
+              "path": "it2 session move"
             },
             {
               "name": "paste",
@@ -1242,9 +1719,24 @@
               "path": "it2 session prompt"
             },
             {
+              "name": "resize",
+              "short": "Resize a pane in a split layout",
+              "path": "it2 session resize"
+            },
+            {
               "name": "restart",
               "short": "Restart a session",
               "path": "it2 session restart"
+            },
+            {
+              "name": "restore",
+              "short": "Restore a buried session",
+              "path": "it2 session restore"
+            },
+            {
+              "name": "run",
+              "short": "Send text to a session and execute it (appends newline)",
+              "path": "it2 session run"
             },
             {
               "name": "select",
@@ -1262,16 +1754,6 @@
               "path": "it2 session send-text"
             },
             {
-              "name": "set-badge",
-              "short": "Set the badge of a session",
-              "path": "it2 session set-badge"
-            },
-            {
-              "name": "set-title",
-              "short": "Set the title of a session",
-              "path": "it2 session set-title"
-            },
-            {
               "name": "split",
               "short": "Split a session pane",
               "path": "it2 session split"
@@ -1282,9 +1764,41 @@
               "path": "it2 session splits"
             },
             {
+              "name": "subscribe",
+              "short": "Subscribe to raw session notifications",
+              "path": "it2 session subscribe"
+            },
+            {
+              "name": "tag",
+              "short": "Manage session tags for correlation and metadata",
+              "path": "it2 session tag"
+            },
+            {
               "name": "tail",
-              "short": "Continuously monitor session output (like tail -f)",
+              "short": "Display session output (like tail, use -f to follow)",
               "path": "it2 session tail"
+            },
+            {
+              "name": "title",
+              "short": "Manage session titles",
+              "path": "it2 session title",
+              "subcommands": [
+                {
+                  "name": "clear",
+                  "short": "Clear a session's custom title",
+                  "path": "it2 session title clear"
+                },
+                {
+                  "name": "get",
+                  "short": "Get a session's title",
+                  "path": "it2 session title get"
+                },
+                {
+                  "name": "set",
+                  "short": "Set a session's title",
+                  "path": "it2 session title set"
+                }
+              ]
             },
             {
               "name": "variable",
@@ -1315,7 +1829,7 @@
             },
             {
               "name": "watch",
-              "short": "Watch sessions and provide status overview",
+              "short": "Watch session for state transitions",
               "path": "it2 session watch"
             }
           ]
@@ -1325,11 +1839,6 @@
           "short": "Manage iTerm2 tabs",
           "path": "it2 tab",
           "subcommands": [
-            {
-              "name": "activate",
-              "short": "Activate a tab",
-              "path": "it2 tab activate"
-            },
             {
               "name": "clear-color",
               "short": "Clear the color of a tab",
@@ -1354,6 +1863,11 @@
               "name": "current",
               "short": "Show the current tab ID",
               "path": "it2 tab current"
+            },
+            {
+              "name": "focus",
+              "short": "Focus a tab",
+              "path": "it2 tab focus"
             },
             {
               "name": "get-color",
@@ -1399,6 +1913,11 @@
               "name": "splits",
               "short": "Show split pane layout and coordinates",
               "path": "it2 tab splits"
+            },
+            {
+              "name": "tree",
+              "short": "Show split tree structure for a tab",
+              "path": "it2 tab tree"
             }
           ]
         },
@@ -1456,6 +1975,11 @@
               "name": "set-title",
               "short": "Set the title of a window",
               "path": "it2 window set-title"
+            },
+            {
+              "name": "tree",
+              "short": "Show split tree structure for a window",
+              "path": "it2 window tree"
             }
           ]
         }
@@ -1465,6 +1989,38 @@
       "id": "content",
       "title": "Content \u0026 Text",
       "commands": [
+        {
+          "name": "attention",
+          "short": "Request attention with visual effects",
+          "path": "it2 attention",
+          "subcommands": [
+            {
+              "name": "fireworks",
+              "short": "Show fireworks animation",
+              "path": "it2 attention fireworks"
+            },
+            {
+              "name": "flash",
+              "short": "Flash the screen",
+              "path": "it2 attention flash"
+            },
+            {
+              "name": "once",
+              "short": "Bounce dock icon once",
+              "path": "it2 attention once"
+            },
+            {
+              "name": "start",
+              "short": "Start bouncing dock icon continuously",
+              "path": "it2 attention start"
+            },
+            {
+              "name": "stop",
+              "short": "Stop bouncing dock icon",
+              "path": "it2 attention stop"
+            }
+          ]
+        },
         {
           "name": "badge",
           "short": "Manage session badges",
@@ -1493,8 +2049,13 @@
           ]
         },
         {
+          "name": "notify",
+          "short": "Post macOS notification",
+          "path": "it2 notify"
+        },
+        {
           "name": "selection",
-          "short": "Text selection operations in iTerm2",
+          "short": "Manage text selection",
           "path": "it2 selection",
           "subcommands": [
             {
@@ -1531,7 +2092,7 @@
             },
             {
               "name": "get-buffer",
-              "short": "Get buffer contents of a session (alias to 'session get-buffer')",
+              "short": "Get buffer contents (moved to 'session get-buffer')",
               "path": "it2 text get-buffer"
             },
             {
@@ -1546,7 +2107,7 @@
             },
             {
               "name": "get-screen",
-              "short": "Get current screen contents of a session",
+              "short": "Get screen contents (moved to 'session get-screen')",
               "path": "it2 text get-screen"
             },
             {
@@ -1576,7 +2137,7 @@
             },
             {
               "name": "send",
-              "short": "Send text to a session",
+              "short": "Send text (moved to 'session send-text')",
               "path": "it2 text send"
             },
             {
@@ -1608,9 +2169,19 @@
               "path": "it2 auth check"
             },
             {
+              "name": "enable",
+              "short": "Enable iTerm2 API automation",
+              "path": "it2 auth enable"
+            },
+            {
               "name": "request",
               "short": "Request authentication from iTerm2",
               "path": "it2 auth request"
+            },
+            {
+              "name": "status",
+              "short": "Check iTerm2 API automation status",
+              "path": "it2 auth status"
             }
           ]
         },
@@ -1655,6 +2226,23 @@
                   "path": "it2 color preset list"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "name": "plugin",
+          "short": "Manage and run it2 plugins",
+          "path": "it2 plugin",
+          "subcommands": [
+            {
+              "name": "list",
+              "short": "List discovered plugins",
+              "path": "it2 plugin list"
+            },
+            {
+              "name": "run",
+              "short": "Run a plugin by name",
+              "path": "it2 plugin run"
             }
           ]
         },
@@ -1862,11 +2450,6 @@
               "path": "it2 notification subscribe"
             },
             {
-              "name": "test",
-              "short": "Test notification functionality",
-              "path": "it2 notification test"
-            },
-            {
               "name": "unsubscribe",
               "short": "Unsubscribe from iTerm2 notifications",
               "path": "it2 notification unsubscribe"
@@ -1899,6 +2482,28 @@
               "path": "it2 prompt search"
             }
           ]
+        },
+        {
+          "name": "shell",
+          "short": "Shell state detection and prompt tracking",
+          "path": "it2 shell",
+          "subcommands": [
+            {
+              "name": "state",
+              "short": "Check if shell is ready for input",
+              "path": "it2 shell state"
+            },
+            {
+              "name": "wait-for-prompt",
+              "short": "Wait until shell prompt appears",
+              "path": "it2 shell wait-for-prompt"
+            }
+          ]
+        },
+        {
+          "name": "subscribe",
+          "short": "Subscribe to iTerm2 notifications",
+          "path": "it2 subscribe"
         }
       ]
     },
@@ -2008,8 +2613,60 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ungrouped",
+      "title": "Other Commands",
+      "commands": [
+        {
+          "name": "completion",
+          "short": "Generate completion scripts for various shells",
+          "path": "it2 completion"
+        },
+        {
+          "name": "config",
+          "short": "Manage it2 configuration",
+          "path": "it2 config",
+          "subcommands": [
+            {
+              "name": "init",
+              "short": "Create default configuration file",
+              "path": "it2 config init"
+            },
+            {
+              "name": "path",
+              "short": "Show configuration file path",
+              "path": "it2 config path"
+            },
+            {
+              "name": "show",
+              "short": "Show current configuration",
+              "path": "it2 config show"
+            }
+          ]
+        },
+        {
+          "name": "prime",
+          "short": "Output multi-agent communication guidelines for Claude sessions",
+          "path": "it2 prime"
+        },
+        {
+          "name": "quickstart",
+          "short": "Get started with it2 - comprehensive guide for core workflows",
+          "path": "it2 quickstart"
+        },
+        {
+          "name": "setup",
+          "short": "Bootstrap iTerm2 and it2 for first use",
+          "path": "it2 setup"
+        },
+        {
+          "name": "version",
+          "short": "Print the it2 CLI version",
+          "path": "it2 version"
+        }
+      ]
     }
   ],
-  "total_commands": 187,
-  "generated_at": "2025-10-02T07:20:49Z"
+  "total_commands": 248
 }
