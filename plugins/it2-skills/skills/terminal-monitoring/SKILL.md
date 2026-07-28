@@ -108,7 +108,7 @@ it2 session tail -f "$SID" --lines 50
 it2 job list "$SID"
 
 # Watch for job completion
-it2 job wait "$SID"
+it2 job monitor --session "$SID"
 ```
 
 ### Shell Integration Events

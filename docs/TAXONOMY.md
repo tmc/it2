@@ -303,7 +303,7 @@ iTerm2's native Python API scripts are separate from it2 plugins. They run withi
 ```bash
 # Old (deprecated, warns once per day)
 it2 tool list
-it2 tool claude-code-hook --install
+it2 plugin claude-code-hook --install
 
 # New
 it2 plugin list

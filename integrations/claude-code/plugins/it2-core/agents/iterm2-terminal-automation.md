@@ -292,8 +292,8 @@ it2 notification status
 # Unsubscribe
 it2 notification unsubscribe --type screen --session <id>
 
-# Test functionality
-it2 notification test
+# List supported notification types
+it2 notification list-types
 ```
 
 ### Event-Driven Monitoring Pattern (Replaces Polling!)

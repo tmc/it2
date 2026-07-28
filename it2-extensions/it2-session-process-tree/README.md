@@ -12,7 +12,7 @@ Process enricher plugins are called with two arguments:
 1. **Session ID**: The iTerm2 session identifier
 2. **PID**: The process ID to inspect
 
-The plugin outputs process tree information that can be used by `it2 session process-list` and other process inspection commands.
+The plugin outputs process tree information that can be used by `it2 session process list` and other process inspection commands.
 
 ## Example Usage
 
@@ -22,8 +22,8 @@ The plugin outputs process tree information that can be used by `it2 session pro
 # Output: node → /usr/bin/login → iTerm2
 
 # Plugins are automatically discovered when in PATH
-# They can enrich process-list output:
-it2 session process-list --format=json
+# They can enrich process list output:
+it2 session process list --format=json
 ```
 
 ## Creating Your Own Process Plugin

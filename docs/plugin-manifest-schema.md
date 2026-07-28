@@ -329,7 +329,10 @@ Default behavior:
 - Failed plugins: exponential backoff (5s, 10s, 20s, ...)
 - Cache invalidation: on session change or explicit refresh flag
 
-## Example Usage
+## Proposed Registry Usage
+
+The following flow describes a future plugin registry. It is not implemented by
+the current `it2 plugin` command.
 
 ```bash
 # Install plugin (triggers verification)
