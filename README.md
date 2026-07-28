@@ -13,7 +13,7 @@ pipelines, or AI agents like Claude Code and Gemini CLI.
 
 ## Install
 
-Requires Go 1.21+ and iTerm2 3.3.0+.
+Requires Go 1.24+ and iTerm2 3.3.0+.
 
 ```bash
 go install github.com/tmc/it2/cmd/it2@latest
@@ -29,6 +29,17 @@ it2 session send-text $SID "make test"    # send text to a session
 it2 session get-screen $SID               # read visible screen content
 it2 session get-buffer $SID --lines 100   # read scrollback buffer
 ```
+
+Useful top-level commands:
+
+| Command | Purpose |
+|---------|---------|
+| `it2 quickstart` | Show the core workflow guide |
+| `it2 setup` | Install and configure iTerm2 and it2 |
+| `it2 artifact` | Manage data attached to sessions |
+| `it2 attention` | Request visual attention effects |
+| `it2 subscribe` | Stream raw notification events as NDJSON |
+| `it2 statusbar` | Manage status bar components |
 
 ## Agent Integration
 
