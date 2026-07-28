@@ -33,7 +33,7 @@ This guide demonstrates how to use `it2` (iTerm2 CLI) to automate OpenAI's Codex
 
 ### What is Codex CLI?
 
-Codex is OpenAI's local coding agent that runs in your terminal. Unlike the deprecated Codex API (code-davinci-002), this is a standalone CLI tool that:
+Codex is OpenAI's local coding agent that runs in your terminal. The CLI:
 
 - Runs locally on your computer
 - Uses the model configured for your Codex installation
@@ -661,14 +661,3 @@ it2 session send-text "$SESSION" "codex exec 'Update README.md with latest featu
 - [Claude Code Integration Guide](./CLAUDE_CODE_INTEGRATION.md)
 - [Gemini CLI Integration Guide](./GEMINI_CLI_INTEGRATION.md)
 - [it2 Session Management](./README.md#session-management)
-
----
-
-## Version History
-
-- **v2.0** (2025-10-07): Complete rewrite for Codex CLI tool
-  - Focus on `codex` CLI automation with it2
-  - Direct it2 command patterns (no shell wrappers)
-  - Parallel session management
-  - Production workflows
-- **v1.0** (deprecated): Was about deprecated Codex API (code-davinci-002)

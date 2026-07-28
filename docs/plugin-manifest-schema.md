@@ -1,383 +1,170 @@
-# Plugin Manifest Schema
+# Plugin Manifest Data Model
 
-## Overview
+> **Experimental:** `internal/plugins` defines the manifest types described
+> here, but the current plugin discovery and execution path does not load a
+> manifest file. Do not rely on these fields for runtime permission or sandbox
+> enforcement.
 
-Plugin manifest defines permissions, verification data, and sandbox constraints for it2 plugins.
+The manifest data model records plugin metadata, reproducible-build inputs,
+declared inputs and permissions, and resource limits. The authoritative field
+definitions are in `internal/plugins/manifest.go`.
 
-> **See also:** [TAXONOMY.md](TAXONOMY.md) for plugin terminology and trust levels.
+For the plugin mechanism that is currently active, see
+[Plugin Development](PLUGIN_DEVELOPMENT.md).
 
-## Schema v1
+## JSON Shape
 
 ```json
 {
-  "schema_version": "1",
-  "name": "claude-status",
+  "name": "example",
   "version": "1.0.0",
-  "description": "Shows Claude Code session work status",
-  "author": "tmc",
-  "homepage": "https://github.com/tmc/it2-plugin-claude-status",
-
+  "description": "Example session enricher",
+  "author": "Example Author",
   "source": {
-    "repo": "https://github.com/tmc/it2-plugin-claude-status",
-    "commit": "a1b2c3d4e5f6789...",
-    "go_version": "1.21.5",
-    "build_command": "CGO_ENABLED=0 SOURCE_DATE_EPOCH=1 go build -trimpath -ldflags='-s -w' -buildvcs=false -o plugin",
-    "build_env": {
-      "CGO_ENABLED": "0",
-      "SOURCE_DATE_EPOCH": "1"
+    "repository": "https://github.com/tmc/it2",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "tag": "v1.0.0",
+    "build": {
+      "go_version": "1.24.6",
+      "flags": ["-trimpath"],
+      "env": {
+        "CGO_ENABLED": "0"
+      },
+      "main_package": "./cmd/example"
     }
   },
-
   "binary": {
-    "sha256": "deadbeef...",
-    "size_bytes": 4194304,
-    "platform": "darwin/arm64"
+    "sha256": "0123456789abcdef...",
+    "url": "https://example.com/",
+    "code_signature": {
+      "developer_id": "Developer ID Application: Example",
+      "team_id": "ABCDEFGHIJ"
+    }
   },
-
-  "capabilities": {
-    "enrichment": ["session", "process"],
-    "automation": ["suggest"]
-  },
-
-  "trust_level": "verified",
-
-  "verification": {
-    "reproducible_build": true,
-    "transparency_log_url": "https://transparency.it2.dev/log/12345",
-    "signed": true,
-    "signature": "GPG_SIGNATURE_HERE"
-  },
-
-  "sandbox": {
-    "level": "relaxed",
-    "allowed_syscalls": ["read", "write", "open", "stat", "getpid", "exit"],
-    "network": false,
-    "filesystem_read": ["/tmp/claude-*.json"],
-    "filesystem_write": [],
-    "allow_exec": false
-  },
-
   "inputs": {
     "session_id": true,
-    "session_name": true,
-    "working_directory": true,
-    "screen_lines": 10,
-    "environment": ["ITERM_SESSION_ID", "USER"]
+    "screen_lines": {
+      "lines": 50,
+      "include_escapes": false
+    },
+    "buffer_lines": {
+      "lines": 100,
+      "include_escapes": false
+    },
+    "session_metadata": ["title", "working_directory"],
+    "environment_vars": ["ITERM_SESSION_ID"]
   },
-
-  "constraints": {
-    "timeout_ms": 100,
-    "max_output_bytes": 512
+  "permissions": {
+    "filesystem": {
+      "read_only": ["/path/to/input"],
+      "read_write": ["/path/to/cache"]
+    },
+    "network": false,
+    "execute": ["/usr/bin/git"]
   },
-
-  "caching": {
-    "enabled": true,
-    "ttl_seconds": 60,
-    "cache_key": ["session_id"],
-    "invalidate_on": ["session_change", "screen_change"]
-  },
-
-  "output": {
-    "format": "json",
-    "schema": {
-      "icon": {"type": "string", "max_length": 4},
-      "label": {"type": "string", "max_length": 20},
-      "tooltip": {"type": "string", "max_length": 100}
-    }
+  "sandbox": {
+    "timeout": 500000000,
+    "max_output_bytes": 1024,
+    "max_memory_bytes": 0,
+    "max_cpu_millis": 0
   }
 }
 ```
 
-## Capabilities
-
-The `capabilities` field declares what the plugin can do:
-
-### Enrichment Capabilities
-
-| Capability | Description |
-|------------|-------------|
-| `session` | Adds data to session listings |
-| `tab` | Adds data to tab listings |
-| `window` | Adds data to window listings |
-| `process` | Adds process inspection data |
-
-### Automation Capabilities
-
-| Capability | Description |
-|------------|-------------|
-| `suggest` | Returns recommendations (e.g., "send 'continue'") |
-| `execute` | Performs actions (sends keystrokes, modifies state) |
-
-Example:
-```json
-"capabilities": {
-  "enrichment": ["session", "process"],
-  "automation": ["suggest"]
-}
-```
-
-## Trust Levels
-
-The `trust_level` field indicates how the plugin was verified:
-
-| Level | Description | Permissions |
-|-------|-------------|-------------|
-| `core` | Embedded in it2 binary | Full access |
-| `verified` | Reproducible build verified | As declared in manifest |
-| `community` | Has manifest, not verified | As declared in manifest |
-| `untrusted` | No manifest | Minimal (session ID only) |
-
-This field is typically set by it2 during verification, not by the plugin author.
-
-## Sandbox Levels
-
-### Relaxed (Verified Plugins Only)
-
-- Can read limited screen lines
-- Can read specific temp files
-- Can access environment variables
-- Cannot access network
-- Cannot write files
-- Cannot execute subprocesses
-- Timeout: 100ms
-
-### Strict (Unverified Plugins)
-
-- Can only receive session ID
-- Cannot read screen
-- Cannot access filesystem
-- Cannot access network
-- Cannot execute subprocesses
-- Timeout: 50ms
-
-## Network and Exec Permissions
-
-By default, plugins **cannot** make network requests or execute subprocesses. This ensures:
-- Plugins cannot exfiltrate data
-- Plugins cannot download and run malicious code
-- Plugins cannot modify the system beyond their declared scope
-
-### Requesting Network Access
-
-Network access can be requested in the manifest but requires **elevated trust**:
-
-```json
-"sandbox": {
-  "network": true,
-  "allowed_hosts": ["api.github.com", "api.anthropic.com"],
-  "allowed_ports": [443]
-}
-```
-
-Network-enabled plugins:
-- Must be **verified** (reproducible build)
-- Are subject to additional review
-- Must declare specific hosts (no wildcard)
-- Are logged for audit purposes
-
-### Requesting Exec Access
-
-Subprocess execution is rarely needed and requires explicit justification:
-
-```json
-"sandbox": {
-  "allow_exec": true,
-  "allowed_executables": ["/usr/bin/git", "/usr/bin/ssh"]
-}
-```
-
-Exec-enabled plugins:
-- Must be **verified**
-- Must declare specific executables (no shell access)
-- Cannot execute arbitrary paths
-- Are heavily sandboxed even when exec is allowed
-
-## Output Caching
-
-Plugin output can be cached to improve performance and reduce repeated executions.
-
-### Cache Configuration
-
-```json
-"caching": {
-  "enabled": true,
-  "ttl_seconds": 60,
-  "cache_key": ["session_id"],
-  "invalidate_on": ["session_change", "screen_change"]
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `enabled` | Whether caching is enabled (default: true for enrichment plugins) |
-| `ttl_seconds` | Time-to-live in seconds (default: 60 for verified, 30 for unverified) |
-| `cache_key` | Fields that form the cache key (e.g., `["session_id"]`, `["session_id", "working_directory"]`) |
-| `invalidate_on` | Events that invalidate the cache |
-
-### Cache Key Strategies
-
-| Strategy | Use Case |
-|----------|----------|
-| `["session_id"]` | Output depends only on session identity |
-| `["session_id", "screen_hash"]` | Output depends on current screen content |
-| `["session_id", "working_directory"]` | Output depends on current directory |
-| `[]` (empty) | Global cache (same output for all sessions) |
-
-### Invalidation Events
-
-| Event | Description |
-|-------|-------------|
-| `session_change` | Session state changes (new command, output) |
-| `screen_change` | Screen content changes |
-| `explicit` | Only invalidate on explicit refresh (e.g., `--refresh` flag) |
-| `never` | Cache persists until TTL expires |
-
-### Default Caching Behavior
-
-| Trust Level | Default TTL | Default Invalidation |
-|-------------|-------------|---------------------|
-| Core | 60s | `session_change` |
-| Verified | 60s | `session_change` |
-| Community | 30s | `session_change` |
-| Untrusted | 30s | `session_change` |
-
-Plugins can opt out of caching with `"enabled": false`, but this impacts performance for frequently-polled enrichment plugins.
-
-## Verification Process
-
-### Layer 1.5: Reproducible Build Verification
-
-```bash
-# At install time:
-1. Clone source at manifest.source.commit
-2. Verify go.mod matches expected dependencies
-3. Build with exact flags from manifest.source.build_command
-4. Compare sha256(local_binary) == manifest.binary.sha256
-5. If MATCH: mark as verified, enable relaxed sandbox
-6. If MISMATCH: abort installation, alert user
-```
-
-### Security Properties
-
-**What verification catches:**
-- Compromised build environment (XZ-style backdoor)
-- Binary doesn't match claimed source
-- Supply chain attacks on distribution
-- Targeted binary attacks (different users get different binaries)
-
-**What verification doesn't catch:**
-- Malicious source code (need code review)
-- Malicious dependencies (need dependency audit)
-- Author going rogue (need community flagging)
-
-**Combined with sandboxing:**
-- Even verified plugins are sandboxed (defense in depth)
-- Unverified plugins are locked down (minimal privileges)
-- All plugins have timeout + output limits (DoS prevention)
-
-## Input Protocol
-
-Plugins receive JSON on stdin:
-
-```json
-{
-  "session_id": "abc123",
-  "session_name": "Claude Code",
-  "working_directory": "/path/to/project",
-  "screen_lines": [
-    "line 1",
-    "line 2",
-    "..."
-  ],
-  "environment": {
-    "ITERM_SESSION_ID": "abc123",
-    "USER": "tmc"
-  }
-}
-```
-
-Only fields declared in `manifest.inputs` are included.
-
-## Output Protocol
-
-Plugins write JSON to stdout:
-
-```json
-{
-  "icon": "🚧",
-  "label": "WIP",
-  "tooltip": "Claude Code session has work in progress"
-}
-```
-
-Output is validated against `manifest.output.schema` and sanitized before display.
-
-## Error Handling
-
-- Plugin timeout: enrichment omitted (graceful degradation)
-- Plugin error: enrichment omitted (no cascading failures)
-- Invalid output: enrichment omitted (bad data doesn't break display)
-- Sandbox violation: logged, plugin auto-disabled after threshold
-
-## Caching Strategy (Summary)
-
-See [Output Caching](#output-caching) above for detailed configuration.
-
-Default behavior:
-- Verified plugins: 60s TTL
-- Unverified plugins: 30s TTL
-- Failed plugins: exponential backoff (5s, 10s, 20s, ...)
-- Cache invalidation: on session change or explicit refresh flag
-
-## Proposed Registry Usage
-
-The following flow describes a future plugin registry. It is not implemented by
-the current `it2 plugin` command.
-
-```bash
-# Install plugin (triggers verification)
-$ it2 plugin install claude-status
-
-Fetching manifest...
-Cloning source from github.com/tmc/it2-plugin-claude-status@a1b2c3d4
-Building from source (Go 1.21.5)...
-Verifying reproducible build...
-  Local:   deadbeef...
-  Claimed: deadbeef...
-  ✓ MATCH
-
-✓ VERIFIED PLUGIN
-  Sandbox: RELAXED (can read 10 screen lines, temp files)
-  Timeout: 100ms
-
-Install? [y/N] y
-✓ Installed and enabled
-
-# Use enrichment
-$ it2 session list --enrich
-[Enriched: claude-status (89ms, cached)]
-ID      Name          Status
-abc123  Claude Code   🚧 WIP
-```
-
-## Implementation Notes
-
-### macOS: Seatbelt Profiles
-
-Verified plugins use relaxed profile with limited filesystem access.
-Unverified plugins use strict profile with no filesystem access.
-
-### Linux: seccomp-bpf
-
-Verified plugins whitelist standard syscalls minus network.
-Unverified plugins whitelist minimal syscalls (read/write/exit only).
-
-### Build Verification
-
-Uses `go build` with deterministic flags. Entire build happens in isolated temp directory.
-Build cache cleared before build to ensure reproducibility.
-
-### Transparency Log
-
-Optional but recommended. Provides merkle proof of binary hash at publication time.
-Allows detection of binary changes after publication.
+`timeout` is a Go `time.Duration` encoded as an integer number of
+nanoseconds.
+
+## Fields
+
+### Metadata
+
+| Field | Go type | Description |
+|---|---|---|
+| `name` | string | Plugin name |
+| `version` | string | Plugin version |
+| `description` | string | Short description |
+| `author` | string | Author name |
+
+### Source
+
+| Field | Go type | Description |
+|---|---|---|
+| `repository` | string | Source repository |
+| `commit` | string | Full source commit |
+| `tag` | string | Optional human-readable tag |
+| `build.go_version` | string | Go version used for the build |
+| `build.flags` | array of strings | Arguments passed to `go build` |
+| `build.env` | object | Build environment entries |
+| `build.main_package` | string | Optional main package |
+
+### Binary
+
+| Field | Go type | Description |
+|---|---|---|
+| `sha256` | string | Expected binary digest |
+| `url` | string | Optional download URL |
+| `code_signature` | object | Optional macOS developer and team identifiers |
+
+### Inputs
+
+| Field | Go type | Description |
+|---|---|---|
+| `session_id` | boolean | Whether the plugin needs a session ID |
+| `screen_lines` | object | Requested line count and escape-sequence setting |
+| `buffer_lines` | object | Requested scrollback count and escape-sequence setting |
+| `session_metadata` | array of strings | Requested session metadata fields |
+| `environment_vars` | array of strings | Requested environment variable names |
+
+### Permissions
+
+| Field | Go type | Description |
+|---|---|---|
+| `filesystem.read_only` | array of strings | Declared read-only paths |
+| `filesystem.read_write` | array of strings | Declared writable paths |
+| `network` | boolean | Declared network access |
+| `execute` | array of strings | Declared executable paths |
+
+### Sandbox Limits
+
+| Field | Go type | Description |
+|---|---|---|
+| `timeout` | duration | Execution deadline |
+| `max_output_bytes` | integer | Maximum output size |
+| `max_memory_bytes` | integer | Memory limit; zero means unspecified |
+| `max_cpu_millis` | integer | CPU limit; zero means unspecified |
+
+The package defines two presets:
+
+- `DefaultSandboxConfig`: 500 ms timeout and 1 KiB output.
+- `RelaxedSandboxConfig`: 2 s timeout and 4 KiB output.
+
+These presets are data-model helpers. They are not evidence that the current
+executable-plugin path applies operating-system sandboxing.
+
+## Current Runtime Behavior
+
+The current runtime:
+
+- discovers executable `it2-session-*`, `it2-tab-*`, `it2-window-*`, and
+  `it2-session-process-*` files from `PATH`, `IT2_PLUGIN_PATHS`, and embedded
+  plugins;
+- gives `PATH` plugins priority over custom and embedded plugins;
+- filters the environment passed to plugins;
+- applies the `IT2_PLUGIN_DEADLINE` execution deadline, which defaults to
+  five seconds;
+- passes JSON input to enrichment plugins and reads their standard output.
+
+It does not currently load this manifest model during discovery, installation,
+or execution. In particular, the current runtime does not enforce manifest
+permission declarations, cache policy, trust levels, transparency logs, or
+reproducible-build verification.
+
+## Future Integration
+
+Before manifests become a runtime contract, the implementation needs:
+
+1. A documented manifest filename and discovery rule.
+2. JSON decoding and validation.
+3. An explicit compatibility/version policy.
+4. Enforcement for declared inputs, permissions, and resource limits.
+5. Integration tests proving the effective runtime restrictions.

@@ -8,8 +8,8 @@ Programmatic control of iTerm2 — sessions, splits, text I/O, buffer reading,
 state detection, and real-time events over the Unix socket API.
 
 it2 turns iTerm2 into an orchestration layer for terminal workflows. Split
-panes, send commands, read output, detect state — from shell scripts, CI
-pipelines, or AI agents like Claude Code and Gemini CLI.
+panes, send commands, read output, and detect state from shell scripts or
+terminal-based agents.
 
 ## Install
 

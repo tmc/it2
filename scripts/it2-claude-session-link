@@ -7,8 +7,10 @@
 # Usage in ~/.claude/settings.json:
 #   "hooks": {
 #     "SessionStart": [{
-#       "type": "command",
-#       "command": "it2-claude-session-link"
+#       "hooks": [{
+#         "type": "command",
+#         "command": "it2-claude-session-link"
+#       }]
 #     }]
 #   }
 

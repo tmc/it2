@@ -306,9 +306,6 @@ it2 auth request
 
 If you see "⚠ Text partially delivered" warnings:
 ```bash
-# Skip verification for speed (no false positives)
-it2 session send-text SESSION_ID --skip-confirm "command"
-
 # Auto-retry on failures
 it2 session send-text SESSION_ID --retry 3 --retry-delay 2s "command"
 
@@ -317,6 +314,9 @@ it2 session send-text SESSION_ID --require is-at-prompt,has-no-partial-input "co
 
 # Debug what's happening
 IT2_DEBUG_DELIVERY=1 it2 session send-text SESSION_ID "test"
+
+# Skip confirmation only if another mechanism verifies delivery
+it2 session send-text SESSION_ID --skip-confirm "command"
 ```
 
 Exit codes: 0=success, 1=error, 2=partial (retry), 3=busy (retry), 4=modal
@@ -346,7 +346,7 @@ For advanced features like command history and job monitoring:
 - Read [EXAMPLES.md](./EXAMPLES.md) for comprehensive usage examples
 - Check `it2 [command] --help` for detailed command documentation
 - Explore the [main README](./README.md) for complete feature documentation
-- Visit [iTerm2 API docs](https://iterm2.com/documentation-api.html) for background information
+- Visit the [iTerm2 Python API documentation](https://iterm2.com/python-api/) for background information
 
 ## Quick Reference Card
 

@@ -26,7 +26,7 @@ Plugins are **it2-facing**: it2 discovers and invokes them. Hooks are **external
 
 ## Plugin Architecture
 
-```
+```text
 it2 (core)
   ↓ Discovery
 Plugin Registry (internal/plugins/)
@@ -38,39 +38,26 @@ Enhanced Output
 
 ### Plugin Types
 
-it2 recognizes three types of plugins based on executable naming:
+it2 recognizes four plugin types based on executable naming:
 
 1. **Session Enrichers** (`it2-session-*`) - Add data to session listings
 2. **Tab Enrichers** (`it2-tab-*`) - Add data to tab listings
 3. **Window Enrichers** (`it2-window-*`) - Add data to window listings
-4. **Generic Plugins** (`it2-*`) - Apply to all entity types
+4. **Session Process Enrichers** (`it2-session-process-*`) - Add process data to sessions
 
-### Capabilities
+Other `it2-*` executable names are not classified as enrichment plugins.
 
-Plugins declare capabilities that determine what they can do:
+### Runtime Contract
 
-**Enrichment Capabilities:**
-- `session` - Adds data to session listings
-- `tab` - Adds data to tab listings
-- `window` - Adds data to window listings
-- `process` - Adds process inspection data
+The executable prefix determines the plugin type. Enrichment plugins receive
+the same context both as positional arguments and as JSON on standard input.
+They return a concise value on standard output. A non-zero exit or empty output
+omits that plugin's enrichment.
 
-**Automation Capabilities:**
-- `suggest` - Returns recommendations (e.g., "send 'continue'")
-- `execute` - Performs actions (sends keystrokes, modifies state)
-
-Capabilities are inferred from the plugin name or declared explicitly in a manifest. See [plugin-manifest-schema.md](plugin-manifest-schema.md) for manifest format.
-
-### Trust Levels
-
-Plugins are assigned trust levels based on their source:
-
-| Level | Source | Permissions |
-|-------|--------|-------------|
-| **Core** | Embedded in it2 binary | Full access |
-| **Verified** | Reproducible build verified | As declared in manifest |
-| **Community** | Has manifest, not verified | As declared in manifest |
-| **Untrusted** | No manifest | Minimal (session ID only) |
+it2 filters the environment passed to plugins and applies the deadline from
+`IT2_PLUGIN_DEADLINE`, which defaults to five seconds. The experimental
+manifest data model is not loaded or enforced by the current runtime; see
+[Plugin Manifest Data Model](plugin-manifest-schema.md).
 
 ## Quick Start
 
@@ -159,46 +146,7 @@ fi
 - Single line string describing window state
 - Empty output is ignored
 
-## Advanced Examples
-
-### Multi-Purpose Plugin
-
-Create `it2-dev-tools` that works across all entity types:
-
-```bash
-#!/bin/bash
-# Universal development tool detector
-
-if [ $# -eq 1 ]; then
-    # Window enricher mode (1 arg = window ID)
-    WINDOW_ID="$1"
-    # Check if any session in this window is running dev tools
-    if it2 session list --format json | jq -r ".[] | select(.window_id == \"$WINDOW_ID\") | .session_name" | grep -E "(vim|code|git)" >/dev/null; then
-        echo "development-window"
-    fi
-elif [ $# -eq 2 ]; then
-    # Tab enricher mode (2 args = tab ID, window ID)
-    TAB_ID="$1"
-    WINDOW_ID="$2"
-    # Check sessions in this specific tab
-    if it2 session list --format json | jq -r ".[] | select(.tab_id == \"$TAB_ID\") | .session_name" | grep -E "(vim|code)" >/dev/null; then
-        echo "coding-tab"
-    fi
-elif [ $# -ge 2 ]; then
-    # Session enricher mode (2+ args = session ID, session name, ...)
-    SESSION_ID="$1"
-    SESSION_NAME="$2"
-
-    # Detailed session analysis
-    if echo "$SESSION_NAME" | grep -q "vim"; then
-        echo "vim-session"
-    elif echo "$SESSION_NAME" | grep -q "git"; then
-        echo "git-session"
-    elif pgrep -f "node.*$SESSION_ID" >/dev/null; then
-        echo "node-dev"
-    fi
-fi
-```
+## Advanced Example
 
 ### Configuration-Based Plugin
 
@@ -248,7 +196,7 @@ it2 discovers plugins by:
    - `it2-session-*` → Session enricher
    - `it2-tab-*` → Tab enricher
    - `it2-window-*` → Window enricher
-   - `it2-*` → Generic (applies to all types)
+   - `it2-session-process-*` → Session process enricher
 
 ## Integration Points
 
@@ -291,7 +239,7 @@ Similar integration for tab metadata:
 ### Error Handling
 - Non-zero exit codes are ignored, not treated as errors
 - Empty output is ignored
-- Use stderr for debugging (visible with `ITERM2_DEBUG=1`)
+- Use stderr for failure diagnostics; it2 reports stderr when execution fails
 
 ### Naming Conventions
 - Use descriptive plugin names: `it2-session-git-status` not `it2-git`
@@ -337,7 +285,7 @@ echo $?  # Should be 0
 - Add installation script if needed
 
 ### Example Structure
-```
+```text
 my-plugin/
 ├── it2-session-mystatus
 ├── it2-tab-mystatus
@@ -363,12 +311,8 @@ export PATH="$PATH:$HOME/.it2/plugins/mystatus"
 
 ## Examples Repository
 
-See the `examples/` directory for working plugin implementations:
-
-- **claude-monitoring/**: Complete Claude Code session monitoring
-- **vim-monitoring/**: Advanced vim session detection and assistance
-- **tmux-monitoring/**: tmux session integration
-- **shell-monitoring/**: Shell state detection
+See `internal/embedded/plugins/` for the plugins shipped with it2 and
+`examples/claude-session-monitor/` for a session-monitoring script.
 
 ## Using the CLI
 
@@ -402,14 +346,6 @@ it2 plugin claude-code-hook --install
 # Install to global settings (~/.claude/settings.json)
 it2 plugin claude-code-hook --install --scope global
 ```
-
-## Plugin Registry (Future)
-
-Future versions may include:
-- Plugin registry with `it2 plugin install <name>`
-- Automatic updates
-- Plugin marketplace
-- Dependency management
 
 ## Contributing
 

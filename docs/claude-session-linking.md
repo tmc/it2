@@ -16,9 +16,12 @@ claude --resume $(it2 session claude DE94CE8E)
 
 ```bash
 # Copy to a location in PATH
+mkdir -p ~/bin
 cp scripts/it2-claude-session-link ~/bin/
 chmod +x ~/bin/it2-claude-session-link
 ```
+
+The hook requires `jq` and `it2` in `PATH`.
 
 2. **Add to Claude Code settings** (`~/.claude/settings.json`):
 
@@ -26,8 +29,10 @@ chmod +x ~/bin/it2-claude-session-link
 {
   "hooks": {
     "SessionStart": [{
-      "type": "command",
-      "command": "it2-claude-session-link"
+      "hooks": [{
+        "type": "command",
+        "command": "it2-claude-session-link"
+      }]
     }]
   }
 }

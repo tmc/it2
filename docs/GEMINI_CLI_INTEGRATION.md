@@ -268,7 +268,7 @@ it2 session send-text "$QUICK" "cd ~/projects/myapp && gemini --model auto"
 ```
 
 **Visual Layout:**
-```
+```text
 ┌─────────────────┬─────────────────┐
 │                 │  💎 Main        │
 │   Your Code     │  (interactive)  │

@@ -7,9 +7,11 @@
 
 The it2 CLI includes a comprehensive suite of plugins and native commands specifically designed for automating and orchestrating Claude Code sessions. These enable detection, monitoring, and intelligent interaction with Claude sessions.
 
-## Native Session Commands (v2.x+)
+## Native Session Commands
 
-Starting with it2 v2.x, native Go commands are available that provide faster and more reliable detection than shell-based plugins. These commands use the `sessionstate` package for agent-agnostic state detection.
+The current binary includes native session-state commands backed by the
+`sessionstate` package. These commands are hidden from the default command
+listing but remain directly invocable:
 
 ### Core State Detection Commands
 
@@ -135,8 +137,7 @@ ITERM2_DEBUG=1 it2-session-is-claude-code A1B2C3D4
 ### 2. Modal Detection & Interaction
 
 #### `it2-session-claude-has-modal`
-**Location**: `internal/plugins/scripts/it2-session-claude-has-modal`
-**Size**: 2.4K
+**Location**: `internal/embedded/plugins/it2-session-claude-has-modal`
 **Purpose**: Detect modal dialogs in Claude sessions requiring user intervention
 
 **Usage**:
@@ -170,8 +171,7 @@ fi
 ---
 
 #### `it2-session-claude-auto-approve`
-**Location**: `internal/plugins/scripts/it2-session-claude-auto-approve`
-**Size**: 2.2K
+**Location**: `internal/embedded/plugins/it2-session-claude-auto-approve`
 **Purpose**: Automatically approve safe Claude operations
 
 **Usage**:
@@ -203,8 +203,7 @@ it2-session-claude-auto-approve A1B2C3D4 --dry-run
 ---
 
 #### `it2-session-claude-is-safe-operation`
-**Location**: `internal/plugins/scripts/it2-session-claude-is-safe-operation`
-**Size**: 4.2K
+**Location**: `internal/embedded/plugins/it2-session-claude-is-safe-operation`
 **Purpose**: Determine if a Claude operation is safe to auto-approve
 
 **Usage**:
@@ -253,35 +252,30 @@ fi
 
 ### 3. Session State Detection
 
-#### `it2-session-is-at-empty-claude-prompt`
-**Location**: `internal/plugins/scripts/it2-session-is-at-empty-claude-prompt`
-**Size**: 3.7K
-**Purpose**: Check if session is at an empty Claude prompt ready for input
+#### `it2-session-is-at-prompt`
+**Location**: `internal/embedded/plugins/it2-session-is-at-prompt`
+**Purpose**: Check whether the last non-empty screen line resembles a shell or REPL prompt
 
 **Usage**:
 ```bash
-it2-session-is-at-empty-claude-prompt <session-id>
+it2-session-is-at-prompt <session-id>
 ```
 
 **Returns**:
-- `"true"` - At empty Claude prompt
-- `"false"` - Not at Claude prompt, has partial input, or busy
+- `"true"` with exit code 0 when a recognized prompt is found
+- `"false"` with exit code 1 when no recognized prompt is found
 
 **Detection Logic**:
-1. Checks for Claude prompt indicators (①②③④ badges, "claude" branding)
-2. Verifies no modal dialogs present
-3. Checks for empty input line (no partial commands)
-4. Ensures Claude is not busy (no "thinking", "generating", etc.)
+1. Reads the session screen and selects its last non-empty line.
+2. Removes ANSI color sequences and surrounding whitespace.
+3. Matches common shell, Python, Node.js, Julia, and IPython prompt suffixes.
 
-**Exclusions**:
-- Modal dialogs present → `false`
-- Choice dialogs (❯ selector) → `false`
-- Thinking/generating indicators → `false`
-- Partial command input → `false`
+This is a text-pattern heuristic. Use `it2 session get-state --agent=claude`
+when agent-specific state classification is required.
 
 **Example**:
 ```bash
-if [[ "$(it2-session-is-at-empty-claude-prompt A1B2C3D4)" == "true" ]]; then
+if [[ "$(it2-session-is-at-prompt A1B2C3D4)" == "true" ]]; then
     it2 session send-text A1B2C3D4 "continue"
 fi
 ```
@@ -289,8 +283,7 @@ fi
 ---
 
 #### `it2-session-has-no-queued-claude-messages`
-**Location**: `internal/plugins/scripts/it2-session-has-no-queued-claude-messages`
-**Size**: 3.9K
+**Location**: `internal/embedded/plugins/it2-session-has-no-queued-claude-messages`
 **Purpose**: Check if there are no queued/pending messages in Claude session
 
 **Usage**:
@@ -329,8 +322,7 @@ echo "Claude is ready"
 ### 4. Intelligent Orchestration
 
 #### `it2-session-claude-suggest-action`
-**Location**: `internal/plugins/scripts/it2-session-claude-suggest-action`
-**Size**: 5.2K
+**Location**: `internal/embedded/plugins/it2-session-claude-suggest-action`
 **Purpose**: Analyze Claude session context and suggest appropriate interventions
 
 **Usage**:
@@ -583,7 +575,7 @@ echo "$SCREEN_CONTENT" | grep -q "Do you want to proceed?"
 echo $IT2_PLUGIN_PATHS
 
 # Verify plugin is executable
-ls -la internal/plugins/scripts/it2-session-claude-*
+it2 plugin list
 
 # Add custom plugin path
 it2 --plugin-path /path/to/plugins session list
@@ -624,8 +616,9 @@ To create a new Claude-related plugin:
 
 1. **Create the plugin file**:
 ```bash
-touch internal/plugins/scripts/it2-session-claude-my-feature
-chmod +x internal/plugins/scripts/it2-session-claude-my-feature
+mkdir -p ~/bin
+touch ~/bin/it2-session-claude-my-feature
+chmod +x ~/bin/it2-session-claude-my-feature
 ```
 
 2. **Use the template**:
@@ -656,24 +649,18 @@ echo "result"
 
 3. **Test the plugin**:
 ```bash
-./internal/plugins/scripts/it2-session-claude-my-feature A1B2C3D4
+~/bin/it2-session-claude-my-feature A1B2C3D4
 ```
 
 4. **Integrate with it2** (if needed):
-- Add to property calculation in `internal/cmd/session/list.go`
-- Update documentation
+- Ensure `~/bin` is in `PATH`, or pass `--plugin-path ~/bin`
+- Confirm discovery with `it2 plugin list`
 
 ---
 
 ## Summary
 
-The Claude Code plugin ecosystem for it2 provides:
-
-- ✅ **Detection**: Identify Claude sessions by process
-- ✅ **Modal handling**: Detect and auto-approve safe operations
-- ✅ **State monitoring**: Track session readiness and queue status
-- ✅ **Smart orchestration**: Intelligent intervention suggestions
-- ✅ **Safety analysis**: Context-aware operation classification
-- ✅ **Extensibility**: Clear plugin architecture for custom automation
-
-These plugins enable sophisticated Claude Code automation while maintaining safety through multi-layered checks and context-aware decision making.
+The shipped plugins cover process detection, prompt and modal heuristics,
+session-state checks, and suggested interventions. The auto-approval and safety
+classifiers are text-pattern heuristics; inspect their output and use dry-run
+mode before enabling actions in an unattended workflow.

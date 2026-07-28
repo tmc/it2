@@ -444,7 +444,7 @@ echo "System monitoring dashboard ready"
 
 ## Tips and Best Practices
 
-1. **Use JSON output for scripting**: Always use `--format json` when processing output in scripts
+1. **Choose a machine-readable format for scripts**: Use `--format json` or another documented structured format when parsing output
 2. **Save session IDs**: Store session IDs in variables for complex automation
 3. **Use badges**: Tag tabs with badges to identify their purpose
 4. **Leverage arrangements**: Save common layouts for quick restoration

@@ -119,7 +119,8 @@ for repo in "${REPOS[@]}"; do
 done
 
 # Create Git command helper
-cat > /tmp/git-all-repos.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/git-all-repos.sh" << 'EOF'
 #!/bin/bash
 # Helper script for running Git commands across all repositories
 
@@ -138,11 +139,11 @@ for session in $sessions; do
 done
 EOF
 
-chmod +x /tmp/git-all-repos.sh
+chmod +x "$HOME/tmp/git-all-repos.sh"
 
 echo "✅ Git workflow ready!"
-echo "   Use: /tmp/git-all-repos.sh 'status' to check all repos"
-echo "   Use: /tmp/git-all-repos.sh 'pull' to update all repos"
+echo "   Use: $HOME/tmp/git-all-repos.sh 'status' to check all repos"
+echo "   Use: $HOME/tmp/git-all-repos.sh 'pull' to update all repos"
 ```
 
 ## Server Management
@@ -267,7 +268,8 @@ done
 CONTROL_TAB=$(it2 tab create "Deploy Control" --badge "🎛️ Control" --format json | jq -r '.id')
 
 # Deployment commands session
-cat > /tmp/deploy-commands.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/deploy-commands.sh" << 'EOF'
 #!/bin/bash
 # Deployment command helpers
 
@@ -307,7 +309,7 @@ echo "  rollback_staging  - Rollback staging"
 echo "  rollback_production - Rollback production"
 EOF
 
-it2 session send-text "source /tmp/deploy-commands.sh"
+it2 session send-text "source $HOME/tmp/deploy-commands.sh"
 
 echo "✅ Deployment monitoring ready!"
 ```
@@ -343,7 +345,8 @@ it2 session send-text "$SQL_SESSION" "psql -h $DB_HOST -d ${DATABASES[0]}"
 BACKUP_SESSION=$(it2 session split --horizontal --profile "Database" --quiet)
 
 # Create backup script
-cat > /tmp/db-backup.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/db-backup.sh" << 'EOF'
 #!/bin/bash
 # Database backup utilities
 
@@ -382,7 +385,7 @@ echo "  backup_all_databases db1 db2 db3"
 echo "  restore_database db_name backup_file.sql.gz"
 EOF
 
-it2 session send-text "$BACKUP_SESSION" "source /tmp/db-backup.sh"
+it2 session send-text "$BACKUP_SESSION" "source $HOME/tmp/db-backup.sh"
 
 # Create performance monitoring tab
 PERF_TAB=$(it2 tab create "DB Performance" --badge "📊 Perf" --format json | jq -r '.id')
@@ -450,7 +453,8 @@ done
 CONTROL_TAB=$(it2 tab create "Jenkins Control" --badge "🎛️ Control" --format json | jq -r '.id')
 
 # Jenkins control functions
-cat > /tmp/jenkins-control.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/jenkins-control.sh" << 'EOF'
 #!/bin/bash
 # Jenkins control utilities
 
@@ -481,7 +485,7 @@ echo "  get_build_status <project>"
 echo "  get_build_log <project> [build_number]"
 EOF
 
-it2 session send-text "source /tmp/jenkins-control.sh"
+it2 session send-text "source $HOME/tmp/jenkins-control.sh"
 
 echo "✅ Jenkins monitoring setup complete!"
 ```
@@ -548,7 +552,8 @@ done
 ANALYSIS_TAB=$(it2 tab create "Log Analysis" --badge "🔍 Analysis" --format json | jq -r '.id')
 
 # Log analysis tools
-cat > /tmp/log-analysis.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/log-analysis.sh" << 'EOF'
 #!/bin/bash
 # Log analysis utilities
 
@@ -586,7 +591,7 @@ echo "  analyze_traffic [hours]    - Show traffic patterns"
 echo "  search_logs <pattern> [hours] - Search for pattern"
 EOF
 
-it2 session send-text "source /tmp/log-analysis.sh"
+it2 session send-text "source $HOME/tmp/log-analysis.sh"
 
 # Split for real-time log search
 SEARCH_SESSION=$(it2 session split --vertical --profile "Monitoring" --quiet)
@@ -648,7 +653,8 @@ done
 TOOLS_TAB=$(it2 tab create "Review Tools" --badge "🛠️ Tools" --format json | jq -r '.id')
 
 # Review helper functions
-cat > /tmp/review-tools.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/review-tools.sh" << 'EOF'
 #!/bin/bash
 # Code review utilities
 
@@ -704,7 +710,7 @@ echo "  request_changes <number> <message> - Request changes"
 echo "  merge_pr <number>             - Merge a pull request"
 EOF
 
-it2 session send-text "source /tmp/review-tools.sh"
+it2 session send-text "source $HOME/tmp/review-tools.sh"
 
 # Split for testing changes
 TEST_SESSION=$(it2 session split --horizontal --profile "Development" --quiet)
@@ -778,7 +784,8 @@ done
 TOOLS_TAB=$(it2 tab create "Response Tools" --badge "🛠️ Response" --format json | jq -r '.id')
 
 # Incident response automation
-cat > /tmp/incident-response.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/incident-response.sh" << 'EOF'
 #!/bin/bash
 # Incident response automation tools
 
@@ -824,7 +831,7 @@ failover_service() {
 
 gather_diagnostics() {
     local service=$1
-    local output_file="/tmp/diagnostics-$service-$(date +%s).log"
+    local output_file="$HOME/tmp/diagnostics-$service-$(date +%s).log"
 
     echo "🔍 Gathering diagnostics for $service..."
 
@@ -854,7 +861,7 @@ echo "  failover_service <service>"
 echo "  gather_diagnostics <service>"
 EOF
 
-it2 session send-text "source /tmp/incident-response.sh"
+it2 session send-text "source $HOME/tmp/incident-response.sh"
 
 # Split for communication
 COMM_SESSION=$(it2 session split --vertical --profile "Communication" --quiet)
@@ -929,7 +936,8 @@ it2 session send-text "$DB_METRICS_SESSION" "watch -n 15 'psql -h db.staging.exa
 TOOLS_TAB=$(it2 tab create "Test Tools" --badge "🔧 Tools" --format json | jq -r '.id')
 
 # Performance testing utilities
-cat > /tmp/perf-testing.sh << 'EOF'
+mkdir -p "$HOME/tmp"
+cat > "$HOME/tmp/perf-testing.sh" << 'EOF'
 #!/bin/bash
 # Performance testing utilities
 
@@ -942,7 +950,7 @@ run_load_test() {
     echo "⚡ Running load test on $url..."
     echo "Duration: $duration, Connections: $connections, Threads: $threads"
 
-    wrk -t"$threads" -c"$connections" -d"$duration" --latency "$url" > "/tmp/load-test-$(date +%s).log"
+    wrk -t"$threads" -c"$connections" -d"$duration" --latency "$url" > "$HOME/tmp/load-test-$(date +%s).log"
     echo "📊 Load test complete. Results saved."
 }
 
@@ -989,7 +997,7 @@ echo "  stress_test <url> [max_connections]"
 echo "  baseline_test <url>"
 EOF
 
-it2 session send-text "source /tmp/perf-testing.sh"
+it2 session send-text "source $HOME/tmp/perf-testing.sh"
 
 echo "✅ Performance testing automation ready!"
 ```

@@ -6,7 +6,7 @@ Common issues and solutions when using the it2 CLI tool.
 
 ### Problem: "failed to connect" error
 
-```
+```text
 Error: failed to connect: websocket: bad handshake
 ```
 
@@ -34,7 +34,7 @@ Error: failed to connect: websocket: bad handshake
 
 ### Problem: Authentication failures
 
-```
+```text
 Error: authentication failed
 ```
 
@@ -171,7 +171,7 @@ it2 --format yaml session list
 
 ### Problem: "Text partially delivered" warnings
 
-```
+```text
 ⚠ Text partially delivered (some characters may be missing)
 ```
 
@@ -184,28 +184,23 @@ it2 --format yaml session list
 
 **Solutions:**
 
-1. **Skip verification for speed (recommended for automation):**
-   ```bash
-   it2 session send-text SESSION_ID --skip-confirm "command"
-   ```
-
-2. **Enable automatic retry on transient failures:**
+1. **Enable automatic retry on transient failures:**
    ```bash
    it2 session send-text SESSION_ID --retry 3 --retry-delay 2s "command"
    ```
 
-3. **Wait for session to be ready before sending:**
+2. **Wait for session to be ready before sending:**
    ```bash
    it2 session send-text SESSION_ID --require is-at-prompt,has-no-partial-input "command"
    ```
 
-4. **Debug delivery confirmation:**
+3. **Debug delivery confirmation:**
    ```bash
    IT2_DEBUG_DELIVERY=1 it2 session send-text SESSION_ID "test"
    ```
    This shows exactly what text is being matched and why delivery confirmation succeeds or fails.
 
-5. **Combine strategies for reliable automation:**
+4. **Combine readiness checks and retries:**
    ```bash
    it2 session send-text SESSION_ID \
      --require is-at-prompt \
@@ -214,7 +209,14 @@ it2 --format yaml session list
      "make build"
    ```
 
-**Note:** The "partially delivered" warning can be a false positive, especially with interactive sessions. If you're certain the text was delivered (check with `it2 session get-screen`), use `--skip-confirm` to bypass verification.
+5. **Disable confirmation only when another mechanism verifies delivery:**
+   ```bash
+   it2 session send-text SESSION_ID --skip-confirm "command"
+   ```
+
+A partial-delivery status means confirmation could not prove that all text
+arrived. Inspect the session with `it2 session get-screen` before suppressing
+confirmation, or arrange an explicit completion callback from the target.
 
 ### Problem: Text not appearing in session
 
@@ -248,7 +250,7 @@ it2 session send-text SESSION_ID \
 
 ### Problem: Session ID not found
 
-```
+```text
 Error: session not found
 ```
 
@@ -295,7 +297,7 @@ it2 session create --window-id <window-id>
 
 ### Problem: Shell integration features not working
 
-```
+```text
 Error: command not found - shell integration required
 ```
 

@@ -3,7 +3,8 @@ title: it2 documentation
 ---
 # it2 Documentation
 
-Welcome to the it2 documentation! it2 is a comprehensive command-line interface for controlling iTerm2, providing programmatic access to iTerm2's powerful features.
+it2 is a command-line interface for controlling iTerm2 sessions, tabs,
+windows, text, profiles, and notifications.
 
 ## Quick Links
 
@@ -14,7 +15,7 @@ Welcome to the it2 documentation! it2 is a comprehensive command-line interface 
 
 ## What is it2?
 
-it2 is a command-line tool that provides complete control over iTerm2 through its API. With it2, you can:
+it2 exposes commonly used iTerm2 API operations as commands. With it2, you can:
 
 - **Manage Sessions**: Create, control, and monitor terminal sessions
 - **Automate Tasks**: Send commands, capture output, and respond to events
@@ -44,7 +45,7 @@ it2 is a command-line tool that provides complete control over iTerm2 through it
 
 it2 commands follow a hierarchical structure:
 
-```
+```text
 it2 <resource> <action> [options]
 ```
 
@@ -95,7 +96,7 @@ Dynamic profile control:
 
 ## Contributing
 
-it2 is open source! Visit the [GitHub repository](https://github.com/tmc/it2) to:
+Visit the [GitHub repository](https://github.com/tmc/it2) to:
 - Report issues
 - Submit pull requests
 - View source code
@@ -105,7 +106,3 @@ it2 is open source! Visit the [GitHub repository](https://github.com/tmc/it2) to
 
 - [Troubleshooting Guide](TROUBLESHOOTING.md)
 - [GitHub Issues](https://github.com/tmc/it2/issues)
-
----
-
-*Built with ❤️ for iTerm2 power users*

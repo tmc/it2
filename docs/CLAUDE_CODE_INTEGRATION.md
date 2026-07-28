@@ -1,9 +1,9 @@
 # Claude Code Integration with it2
 
-A comprehensive guide to using Claude Code with the it2 CLI through our plugin.
+A guide to using Claude Code with the it2 CLI and the plugins shipped in this repository.
 
-**Last Updated**: 2025-10-09
-**Quick Start**: Install the it2 plugin and access 3 essential agents for iTerm2 automation
+**Last Updated**: 2026-07-28
+**Quick Start**: Add the it2 marketplace and install the plugins needed for your workflow
 
 ## Table of Contents
 
@@ -26,10 +26,12 @@ A comprehensive guide to using Claude Code with the it2 CLI through our plugin.
 
 ### What is the it2 Marketplace?
 
-The it2 repository provides a Claude Code marketplace with 4 essential plugins:
+The checked-in marketplace currently contains six plugins:
 
+- **it2**: Session-work analysis
 - **core**: iTerm2 terminal automation with iterm2-terminal-automation agent
 - **claude-automation**: Claude Code configuration and session management
+- **claude-irc**: IRC-style commands for Claude Code sessions
 - **claude-plugin-development**: Tools for developing Claude Code plugins and marketplaces
 - **claude-agent-development**: Specialized agents for creating and testing Claude Code agents
 
@@ -44,7 +46,7 @@ The it2 repository provides a Claude Code marketplace with 4 essential plugins:
 
 ## Quick Start
 
-### Install the Marketplace (30 seconds)
+### Install the Marketplace
 
 ```bash
 # Launch Claude Code
@@ -59,12 +61,12 @@ claude
 # Browse available plugins
 /plugin
 
-# Install all plugins
-# The format is: /plugin install it2@<full-plugin-directory-name>
-/plugin install it2@it2-core
-/plugin install it2@it2-claude-automation
-/plugin install it2@it2-claude-plugin-development
-/plugin install it2@it2-claude-agent-development
+# Install selected plugins.
+# The format is: /plugin install <plugin>@<marketplace>
+/plugin install core@it2
+/plugin install claude-automation@it2
+/plugin install claude-plugin-development@it2
+/plugin install claude-agent-development@it2
 ```
 
 That's it! You now have access to iTerm2 automation, Claude Code configuration, and agent development tools.
@@ -86,17 +88,17 @@ That's it! You now have access to iTerm2 automation, Claude Code configuration, 
 
 ## Manual Automation (Without Agents)
 
-You can automate iTerm2 and Claude Code sessions manually using it2 CLI commands, but **we strongly recommend using the plugin marketplace** for a better experience.
+You can automate iTerm2 and Claude Code sessions directly with it2 commands or
+install the marketplace agents for natural-language workflows.
 
 ### Why Use the Marketplace Instead?
 
 | Manual Commands | Marketplace Agents |
 |----------------|-------------------|
-| ❌ Need to know 150+ commands | ✅ Natural language requests |
-| ❌ Write complex bash scripts | ✅ Agents handle complexity |
-| ❌ Manual error handling | ✅ Built-in error recovery |
-| ❌ Maintain your own code | ✅ Updated with it2 releases |
-| ❌ Learn notification APIs | ✅ Event-driven patterns included |
+| Use explicit CLI commands | Use natural-language requests |
+| Compose shell scripts | Reuse packaged agent instructions |
+| Handle command errors in scripts | Let the agent report command failures |
+| Select notification commands directly | Ask an agent to compose an event-driven workflow |
 
 ### Basic Manual Commands
 
@@ -133,7 +135,7 @@ FRONTEND=$(it2 session split --horizontal --quiet)
 TESTING=$(it2 session split --horizontal --quiet)
 
 # Set titles and badges
-it2 session set-title "$BACKEND" "Backend"
+it2 session title set "$BACKEND" "Backend"
 it2 badge set "$BACKEND" "🔴 Backend"
 
 # Launch Claude in each
@@ -164,13 +166,13 @@ Instead of writing and maintaining these scripts, install the marketplace:
 ```bash
 # One-time setup
 /plugin marketplace add tmc/it2
-/plugin install it2@it2-core
+/plugin install core@it2
 
 # Then just ask Claude
 > Create three sessions for backend, frontend, and testing with proper badges
 ```
 
-The agents handle all the complexity above (and much more) automatically.
+The core agent contains instructions for composing the corresponding it2 commands.
 
 ---
 
@@ -180,7 +182,7 @@ The agents handle all the complexity above (and much more) automatically.
 
 The it2 marketplace is located at `.claude-plugin/` in the repository:
 
-```
+```text
 .claude-plugin/
 └── marketplace.json    # Plugin manifest
 ```
@@ -218,7 +220,7 @@ Add to your repository's `.claude/settings.json`:
 }
 ```
 
-Team members will have the marketplace available automatically when they trust your repository.
+When team members trust the repository, Claude Code prompts them to install the marketplace.
 
 ### Verify Installation
 
@@ -237,7 +239,7 @@ Team members will have the marketplace available automatically when they trust y
 
 #### iterm2-terminal-automation
 
-**Comprehensive iTerm2 automation covering 150+ it2 commands**
+**iTerm2 automation using the current it2 command hierarchy**
 
 **Categories covered**:
 - Session, tab, window management
@@ -402,6 +404,36 @@ Team members will have the marketplace available automatically when they trust y
 
 ---
 
+### Plugin 5: it2
+
+**Session-work analysis**
+
+The `session-work-analyzer` agent reads session activity and helps describe
+recurring work patterns or draft an agent definition based on observed usage.
+
+Install it with:
+
+```text
+/plugin install it2@it2
+```
+
+---
+
+### Plugin 6: claude-irc
+
+**IRC-style session commands**
+
+This plugin provides `/join`, `/msg`, `/who`, `/part`, and `/topic` commands
+for addressing and organizing Claude Code sessions.
+
+Install it with:
+
+```text
+/plugin install claude-irc@it2
+```
+
+---
+
 ## Installation
 
 ### Recommended: Use CLI Commands
@@ -416,10 +448,10 @@ For individual users, use the interactive `/plugin` commands:
 /plugin
 
 # Or install specific plugins directly
-/plugin install it2@it2-core
-/plugin install it2@it2-claude-automation
-/plugin install it2@it2-claude-plugin-development
-/plugin install it2@it2-claude-agent-development
+/plugin install core@it2
+/plugin install claude-automation@it2
+/plugin install claude-plugin-development@it2
+/plugin install claude-agent-development@it2
 ```
 
 **Why use CLI commands?**
@@ -442,26 +474,26 @@ For teams, add marketplace and plugins to `.claude/settings.json` in your reposi
       }
     }
   },
-  "enabledPlugins": [
-    "it2@it2-core",
-    "it2@it2-claude-automation",
-    "it2@it2-claude-plugin-development",
-    "it2@it2-claude-agent-development"
-  ]
+  "enabledPlugins": {
+    "core@it2": true,
+    "claude-automation@it2": true,
+    "claude-plugin-development@it2": true,
+    "claude-agent-development@it2": true
+  }
 }
 ```
 
 **How it works:**
 - Team members clone the repository
-- When they trust the repository folder, plugins install automatically
-- No manual setup required for team members
+- When they trust the repository folder, Claude Code prompts them to install the marketplace
+- The selected plugins are enabled for the project
 - Consistent configuration across the team
 
-### Verify Installation
+### Verify Plugin Installation
 
 ```bash
-# List installed agents
-/plugin list
+# Open the plugin manager and inspect the Installed tab
+/plugin
 
 # Test an agent
 > List all iTerm2 sessions using it2
@@ -676,7 +708,7 @@ claude plugin validate /path/to/it2/.claude-plugin/marketplace.json
 /plugin list
 
 # Reinstall specific plugin
-/plugin install it2@it2-core
+/plugin install core@it2
 ```
 
 ### Agent Not Working as Expected
@@ -742,7 +774,7 @@ If installing from GitHub marketplace:
 
 - **iTerm2** with websocket server enabled
 - **it2 CLI** installed: `go install github.com/tmc/it2@latest`
-- **Claude Code** v2.0.12 or later
+- **Claude Code** with plugin marketplace support
 - **jq** for JSON processing (recommended)
 - **Git** for GitHub marketplace access
 
@@ -764,7 +796,7 @@ echo $ITERM2_KEY
 .claude-plugin/marketplace.json    # Plugin manifest
 ```
 
-For Claude Code configuration file locations, see the [official documentation](https://docs.claude.com/en/docs/claude-code/plugins).
+For Claude Code configuration file locations, see the [official documentation](https://code.claude.com/docs/en/plugins).
 
 ---
 
@@ -772,8 +804,8 @@ For Claude Code configuration file locations, see the [official documentation](h
 
 - **[it2 Repository](https://github.com/tmc/it2)** - Main it2 CLI repository
 - **[it2 Automation Cookbook](./AUTOMATION_COOKBOOK.md)** - Core automation patterns
-- **[Claude Code Plugins](https://docs.claude.com/en/docs/claude-code/plugins)** - Official plugin documentation
-- **[Claude Code Marketplaces](https://docs.claude.com/en/docs/claude-code/plugin-marketplaces)** - Marketplace guide
+- **[Claude Code Plugins](https://code.claude.com/docs/en/plugins)** - Official plugin documentation
+- **[Claude Code Marketplaces](https://code.claude.com/docs/en/plugin-marketplaces)** - Marketplace guide
 - **[Gemini CLI Integration](./GEMINI_CLI_INTEGRATION.md)** - Alternative AI CLI tool
 - **[OpenAI Codex Integration](./OPENAI_CODEX_INTEGRATION.md)** - OpenAI CLI integration
 
@@ -783,7 +815,7 @@ For Claude Code configuration file locations, see the [official documentation](h
 
 ### Adding New Agents
 
-1. Create agent definition following the [plugin manifest schema](https://docs.claude.com/en/docs/claude-code/plugins-reference)
+1. Create agent definition following the [plugin reference](https://code.claude.com/docs/en/plugins-reference)
 2. Add entry to `.claude-plugin/marketplace.json`
 2. Add plugin to `integrations/claude-code/plugins/*`
 
@@ -794,7 +826,7 @@ For Claude Code configuration file locations, see the [official documentation](h
 
 ---
 
-**Last Updated**: 2025-10-09
-**Marketplace Version**: 1.0.0
-**Total Plugins**: 4
-**Total Agents**: 10
+**Last Updated**: 2026-07-28
+**Marketplace Version**: 1.1.0
+**Total Plugins**: 6
+**Total Agents**: 12
