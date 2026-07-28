@@ -358,7 +358,7 @@ it2 session send-text "command"     # Execute command
 it2 session split --vertical        # Split pane
 it2 session split --cwd /path       # Split with working dir
 it2 tab create "Profile"            # New tab
-it2 text get-screen                 # Capture output
+it2 session get-screen                 # Capture output
 it2 auth check                      # Verify connection
 
 # Claude Code monitoring:

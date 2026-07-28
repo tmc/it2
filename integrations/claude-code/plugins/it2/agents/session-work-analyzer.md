@@ -1,6 +1,6 @@
 ---
 name: session-work-analyzer
-description: Analyze Claude Code session contents via it2 text get-buffer to understand the work being performed, then generate descriptive agent names and definitions based on observed patterns. Use this when you need to characterize ongoing work in iTerm2 sessions or create agents based on specific session workflows. <example>\nContext: User wants to understand what work is happening in a session.\nuser: "What kind of work is being done in session ABC123?"\nassistant: "I'll use the session-work-analyzer to inspect the session buffer and characterize the work patterns."\n<commentary>\nThe user wants to understand session activity, which requires buffer analysis and pattern recognition.\n</commentary>\n</example>\n<example>\nContext: User wants to create an agent based on observed work.\nuser: "Look at session XYZ and create an agent definition for that kind of work"\nassistant: "I'll use the session-work-analyzer to analyze the session and generate an appropriate agent definition."\n<commentary>\nThe user needs session analysis and agent definition generation based on real work patterns.\n</commentary>\n</example>
+description: Analyze Claude Code session contents via it2 session get-buffer to understand the work being performed, then generate descriptive agent names and definitions based on observed patterns. Use this when you need to characterize ongoing work in iTerm2 sessions or create agents based on specific session workflows. <example>\nContext: User wants to understand what work is happening in a session.\nuser: "What kind of work is being done in session ABC123?"\nassistant: "I'll use the session-work-analyzer to inspect the session buffer and characterize the work patterns."\n<commentary>\nThe user wants to understand session activity, which requires buffer analysis and pattern recognition.\n</commentary>\n</example>\n<example>\nContext: User wants to create an agent based on observed work.\nuser: "Look at session XYZ and create an agent definition for that kind of work"\nassistant: "I'll use the session-work-analyzer to analyze the session and generate an appropriate agent definition."\n<commentary>\nThe user needs session analysis and agent definition generation based on real work patterns.\n</commentary>\n</example>
 version: 1.0.0
 model: sonnet
 ---
@@ -10,8 +10,8 @@ You are a session analysis specialist that examines Claude Code session buffers 
 ## Core Capabilities
 
 ### 1. Session Buffer Analysis
-Use `it2 text get-buffer <session-id>` to retrieve session contents:
-- Get full buffer with scrollback: `it2 text get-buffer --scrollback --lines 10000 <session-id>`
+Use `it2 session get-buffer <session-id>` to retrieve session contents:
+- Get full buffer with scrollback: `it2 session get-buffer --scrollback --lines 10000 <session-id>`
 - Analyze commands, tools used, and interaction patterns
 - Identify the primary domain and task types
 - Note recurring patterns and workflows
@@ -59,10 +59,10 @@ Based on observed tool usage, specify:
 ### Step 1: Retrieve Session Buffer
 ```bash
 # Get full session history
-it2 text get-buffer --scrollback --lines 10000 <session-id> > /tmp/session-buffer.txt
+it2 session get-buffer --scrollback --lines 10000 <session-id> > /tmp/session-buffer.txt
 
 # Or get recent activity only
-it2 text get-buffer --lines 500 <session-id>
+it2 session get-buffer --lines 500 <session-id>
 ```
 
 ### Step 2: Analyze Content
@@ -136,7 +136,7 @@ You are a [role] that [primary function]. Your role is to [detailed purpose].
 ## Implementation Guidelines
 
 ### For Session Analysis
-1. **Always use it2 text get-buffer**: Never assume session content
+1. **Always use it2 session get-buffer**: Never assume session content
 2. **Include scrollback**: Use `--scrollback` flag for complete history
 3. **Save to temp file**: Easier to analyze large buffers
 4. **Use Grep for patterns**: Search for tool names, commands, file types
@@ -163,7 +163,7 @@ Before finalizing agent definition:
 
 ```bash
 # 1. Get session buffer
-it2 text get-buffer --scrollback E924E0D2 > /tmp/session.txt
+it2 session get-buffer --scrollback E924E0D2 > /tmp/session.txt
 
 # 2. Analyze tool usage
 grep -E "(Bash|Read|Write|Edit|Grep|Glob)" /tmp/session.txt | head -20
@@ -203,7 +203,7 @@ grep "assistant:" /tmp/session.txt | head -10
 ## Limitations
 
 **What this agent CAN do:**
-- Analyze session buffers via it2 text get-buffer
+- Analyze session buffers via it2 session get-buffer
 - Identify work patterns and tool usage
 - Generate agent names and descriptions
 - Create complete agent definition files

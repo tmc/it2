@@ -446,7 +446,7 @@ fi
 
 **Best Practices**:
 - Always validate session ID input
-- Use `it2 text get-screen` for screen content analysis
+- Use `it2 session get-screen` for screen content analysis
 - Strip ANSI escape sequences: `sed 's/\x1b\[[0-9;]*m//g'`
 - Return clear, parseable output
 - Exit code 0 for success, 1 for failure
@@ -564,7 +564,7 @@ done
 **Caching Strategies**:
 ```bash
 # Cache screen content for multiple checks
-SCREEN_CONTENT=$(it2 text get-screen "$SESSION_ID")
+SCREEN_CONTENT=$(it2 session get-screen "$SESSION_ID")
 echo "$SCREEN_CONTENT" | grep -q "Do you want to proceed?"
 ```
 
@@ -608,7 +608,7 @@ ITERM2_DEBUG=1 it2-session-is-claude-code A1B2C3D4
 - Verify session exists: `it2 session list | grep <id>`
 
 **Modals not detected**:
-- Check screen content directly: `it2 text get-screen <id>`
+- Check screen content directly: `it2 session get-screen <id>`
 - Modal patterns may need updating for new Claude UI
 
 **Auto-approve not working**:
@@ -648,7 +648,7 @@ elif command -v it2 &> /dev/null; then
 fi
 
 # Your plugin logic here
-SCREEN=$($IT2_BIN text get-screen "$SESSION_ID" 2>/dev/null || echo "")
+SCREEN=$($IT2_BIN session get-screen "$SESSION_ID" 2>/dev/null || echo "")
 
 # Return result
 echo "result"

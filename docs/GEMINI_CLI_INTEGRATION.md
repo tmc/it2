@@ -399,7 +399,7 @@ it2 session send-text "$SESSION" "cd ~/projects/myapp && gemini"
 while true; do
     clear
     echo "=== Gemini Session: $SESSION ==="
-    it2 text get-buffer "$SESSION" | tail -50
+    it2 session get-buffer "$SESSION" | tail -50
     sleep 2
 done
 ```
@@ -671,7 +671,7 @@ export GOOGLE_API_KEY="your-key-here"
 it2 session list
 
 # Check if Gemini is running
-it2 text get-buffer "$SESSION_ID" | tail -20
+it2 session get-buffer "$SESSION_ID" | tail -20
 
 # Restart session if needed
 it2 session close "$SESSION_ID"

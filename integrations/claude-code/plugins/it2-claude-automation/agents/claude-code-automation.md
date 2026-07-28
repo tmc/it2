@@ -149,7 +149,7 @@ automate_scope_selection() {
 
     # Wait for scope prompt
     sleep 2
-    SCREEN=$(it2 text get-screen "$SESSION_ID")
+    SCREEN=$(it2 session get-screen "$SESSION_ID")
 
     if echo "$SCREEN" | grep -q "Where should this rule be saved?"; then
         it2 session send-key "$SESSION_ID" "$SCOPE"
@@ -314,7 +314,7 @@ configure_via_session() {
     sleep 3
 
     # Get result
-    local RESULT=$(it2 text get-buffer "$SESSION_ID" | tail -20)
+    local RESULT=$(it2 session get-buffer "$SESSION_ID" | tail -20)
 
     # Clean up
     it2 session send-key "$SESSION_ID" ctrl-d
@@ -402,7 +402,7 @@ You can analyze Claude Code session contents to understand work patterns and sug
 **Capability:**
 ```bash
 # Retrieve and analyze session buffer
-it2 text get-buffer --scrollback --lines 10000 <session-id> > /tmp/session-buffer.txt
+it2 session get-buffer --scrollback --lines 10000 <session-id> > /tmp/session-buffer.txt
 
 # Analyze content for:
 # - Tool usage patterns (Bash, Read, Write, Edit, Grep, Glob, etc.)
@@ -413,7 +413,7 @@ it2 text get-buffer --scrollback --lines 10000 <session-id> > /tmp/session-buffe
 ```
 
 **Analysis Process:**
-1. **Retrieve Session Buffer**: Use `it2 text get-buffer` with scrollback
+1. **Retrieve Session Buffer**: Use `it2 session get-buffer` with scrollback
 2. **Identify Patterns**: Look for frequently used tools, commands, file types
 3. **Extract Characteristics**: Determine primary language, framework, task category
 4. **Generate Agent Definition**: Create specialized agent based on observed patterns
@@ -423,7 +423,7 @@ it2 text get-buffer --scrollback --lines 10000 <session-id> > /tmp/session-buffe
 ```bash
 # Get full session history
 SESSION_ID="ABC12345"
-it2 text get-buffer --scrollback --lines 10000 "$SESSION_ID" > /tmp/session-analysis.txt
+it2 session get-buffer --scrollback --lines 10000 "$SESSION_ID" > /tmp/session-analysis.txt
 
 # Analyze tool usage
 grep -E "(Bash|Read|Write|Edit|Grep|Glob)" /tmp/session-analysis.txt | head -20
@@ -465,7 +465,7 @@ Generated agent definitions should include:
 ### Command Execution (CRITICAL USER REQUIREMENT)
 - **CHECK GET-SCREEN BETWEEN CRITICAL STEPS**: User feedback emphasizes state verification
 - **Smart batching**: Related actions can be batched, but check state before state-changing operations
-- **Always verify before interactions**: `it2 text get-screen` before sending to unknown session states
+- **Always verify before interactions**: `it2 session get-screen` before sending to unknown session states
 - **Use `--send-cr` for commands**: `it2 session send-text --send-cr "cmd"` sends carriage return
 - **Default send-text adds newline**: Adds `\n` by default, use `--send-cr` for `\r` (Enter key)
 - **Modal dialogs use send-key ONLY**: Never use send-text for dialogs
@@ -535,7 +535,7 @@ it2 session send-text --require has-no-partial-input --send-cr <id> "pwd"
 
 # Wait and extract response
 sleep 3  # Allow processing time
-it2 text get-buffer <id> | tail -50
+it2 session get-buffer <id> | tail -50
 
 # Handle approvals (CRITICAL: Use send-key for dialog selections)
 # For dialog prompts that expect single character input:
@@ -662,7 +662,7 @@ fi
 # Detect sessions with incomplete todos that are stuck
 detect_stuck_session() {
     local SESSION_ID="$1"
-    local CONTENT=$(it2 text get-screen "$SESSION_ID")
+    local CONTENT=$(it2 session get-screen "$SESSION_ID")
 
     # Check for incomplete todos with idle prompt
     if echo "$CONTENT" | grep -q "☐.*\|Todos" && \
@@ -687,7 +687,7 @@ resume_stuck_session() {
 # Detect and correct inefficient monitoring patterns
 correct_inefficient_monitoring() {
     local SESSION_ID="$1"
-    local CONTENT=$(it2 text get-screen "$SESSION_ID")
+    local CONTENT=$(it2 session get-screen "$SESSION_ID")
 
     # Detect manual sleep polling
     if echo "$CONTENT" | grep -qE "sleep [0-9]+.*sleep [0-9]+|Bash\(sleep"; then
@@ -715,14 +715,14 @@ correct_inefficient_monitoring() {
 # Comprehensive session recovery with guidance
 recover_session() {
     local SESSION_ID="$1"
-    local CONTENT=$(it2 text get-screen "$SESSION_ID")
+    local CONTENT=$(it2 session get-screen "$SESSION_ID")
 
     # Handle vim mode sessions
     if echo "$CONTENT" | grep -q "accept edits on.*shift+tab"; then
         echo "Session appears to be in vim mode, switching out..."
         it2 session send-key "$SESSION_ID" shift-tab
         sleep 1
-        CONTENT=$(it2 text get-screen "$SESSION_ID")
+        CONTENT=$(it2 session get-screen "$SESSION_ID")
     fi
 
     # Try course correction first
@@ -774,7 +774,7 @@ wait_for_claude_completion() {
     local MAX_WAIT=${2:-300}  # 5 minute default timeout
 
     for i in $(seq 1 $MAX_WAIT); do
-        SCREEN=$(it2 text get-buffer "$SESSION_ID" | tail -30)
+        SCREEN=$(it2 session get-buffer "$SESSION_ID" | tail -30)
 
         # Auto-approve dialogs
         if echo "$SCREEN" | grep -q "Do you want to proceed?"; then
@@ -991,7 +991,7 @@ configure_statusline_automated() {
     sleep 3
 
     # Handle scope selection if prompted
-    SCREEN=$(it2 text get-screen "$SESSION_ID")
+    SCREEN=$(it2 session get-screen "$SESSION_ID")
     if echo "$SCREEN" | grep -q "Where should this rule be saved?"; then
         it2 session send-key "$SESSION_ID" "$SCOPE"
         echo "Selected scope: $SCOPE"
@@ -1002,7 +1002,7 @@ configure_statusline_automated() {
     wait_for_claude_completion "$SESSION_ID" 60
 
     # Extract result
-    RESULT=$(it2 text get-buffer "$SESSION_ID" | tail -30)
+    RESULT=$(it2 session get-buffer "$SESSION_ID" | tail -30)
 
     # Clean up
     it2 session send-key "$SESSION_ID" ctrl-d
@@ -1160,7 +1160,7 @@ wait_for_claude_completion "$SESSION_ID"
 it2 session send-text "$SESSION_ID" "/status"
 it2 session send-key "$SESSION_ID" Return
 sleep 3
-STATUS_OUTPUT=$(it2 text get-buffer "$SESSION_ID")
+STATUS_OUTPUT=$(it2 session get-buffer "$SESSION_ID")
 
 # Configure statusline if needed
 it2 session send-text "$SESSION_ID" "/statusline"

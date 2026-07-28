@@ -117,7 +117,7 @@ done
 it2 session send-text "$SESSION_ID" "analyze the code"
 
 # Get session output
-it2 text get-buffer "$SESSION_ID" --lines 20
+it2 session get-buffer "$SESSION_ID" --lines 20
 
 # Set badge for identification
 it2 badge set "$SESSION_ID" "🔵 Analysis"
@@ -149,7 +149,7 @@ done
 it2 notification monitor --type screen --session "$SESSION_ID" --format json | \
 while read -r event; do
     # Check for modals
-    screen=$(it2 text get-screen "$SESSION_ID")
+    screen=$(it2 session get-screen "$SESSION_ID")
     if echo "$screen" | grep -q "Do you want to proceed"; then
         it2 session send-key "$SESSION_ID" "1"
         it2 session send-key "$SESSION_ID" "Return"

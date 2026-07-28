@@ -46,7 +46,7 @@ it2 session send-key $NEW_SESSION Return
 # 4. Wait for agent to complete - monitor for todos and completion
 echo "Waiting for agent to complete work..."
 for i in {1..120}; do  # Extended timeout to 10 minutes for complex operations
-    BUFFER=$(it2 text get-buffer $NEW_SESSION | tail -50)
+    BUFFER=$(it2 session get-buffer $NEW_SESSION | tail -50)
 
     # Handle approval dialogs automatically
     if echo "$BUFFER" | grep -q "Do you want to proceed?"; then
@@ -98,14 +98,14 @@ done
 if [ $i -eq 120 ]; then
     echo "⚠️  Timeout reached (10 minutes). Agent may still be working."
     echo "Current screen state:"
-    it2 text get-buffer $NEW_SESSION | tail -10
+    it2 session get-buffer $NEW_SESSION | tail -10
 fi
 
 # 5. Expand details (Ctrl+O) then extract buffer
 echo "Expanding details with Ctrl+O..."
 it2 session send-key $NEW_SESSION Ctrl O
 sleep 3
-RESPONSE=$(it2 text get-buffer $NEW_SESSION | tail -100)
+RESPONSE=$(it2 session get-buffer $NEW_SESSION | tail -100)
 echo "$RESPONSE" | grep -q "macos-log-query agent"
 
 # 6. Test export functionality (only after agent is done)
@@ -116,7 +116,7 @@ it2 session send-key $NEW_SESSION Return
 sleep 2
 
 # Verify we're at the export menu
-SCREEN_1=$(it2 text get-buffer $NEW_SESSION | tail -20)
+SCREEN_1=$(it2 session get-buffer $NEW_SESSION | tail -20)
 if echo "$SCREEN_1" | grep -q "Export Conversation"; then
     echo "✅ Export menu detected"
 else
@@ -132,7 +132,7 @@ it2 session send-key $NEW_SESSION Down
 sleep 1
 
 # Verify "Save to file" is selected
-SCREEN_2=$(it2 text get-buffer $NEW_SESSION | tail -20)
+SCREEN_2=$(it2 session get-buffer $NEW_SESSION | tail -20)
 if echo "$SCREEN_2" | grep -q "❯.*Save to file"; then
     echo "✅ 'Save to file' option selected"
 else
@@ -144,7 +144,7 @@ it2 session send-key $NEW_SESSION Return
 sleep 2
 
 # Verify we're at the filename input screen
-SCREEN_3=$(it2 text get-buffer $NEW_SESSION | tail -20)
+SCREEN_3=$(it2 session get-buffer $NEW_SESSION | tail -20)
 if echo "$SCREEN_3" | grep -q "Enter filename:"; then
     echo "✅ Filename input screen detected"
     # Accept default filename by pressing Enter
@@ -155,7 +155,7 @@ else
 fi
 
 # Verify we're back at Claude prompt
-SCREEN_FINAL=$(it2 text get-buffer $NEW_SESSION | tail -10)
+SCREEN_FINAL=$(it2 session get-buffer $NEW_SESSION | tail -10)
 if echo "$SCREEN_FINAL" | grep -q ">.*$" && ! echo "$SCREEN_FINAL" | grep -q "Export"; then
     echo "✅ Back at Claude prompt - export likely completed"
 else
@@ -174,7 +174,7 @@ else
     echo "❌ No export file found - checking for any new txt files..."
     ls -t *.txt 2>/dev/null | head -3
     echo "🔍 Current screen state:"
-    it2 text get-buffer $NEW_SESSION | tail -15
+    it2 session get-buffer $NEW_SESSION | tail -15
 fi
 
 # 7. Clean up
@@ -242,7 +242,7 @@ test_agent() {
     # Wait for Claude to start (up to 10 seconds)
     for i in {1..10}; do
         sleep 1
-        SCREEN=$(it2 text get-screen "$TEST_SESSION" 2>/dev/null)
+        SCREEN=$(it2 session get-screen "$TEST_SESSION" 2>/dev/null)
         if echo "$SCREEN" | grep -q "Welcome to Claude"; then
             echo "✅ Claude started successfully"
             break
@@ -269,7 +269,7 @@ test_agent() {
     sleep 5
 
     # Step 6: Check response patterns
-    RESPONSE=$(it2 text get-screen "$TEST_SESSION" 2>/dev/null)
+    RESPONSE=$(it2 session get-screen "$TEST_SESSION" 2>/dev/null)
     echo "=== Response Analysis ==="
 
     if echo "$RESPONSE" | grep -qi "$AGENT_NAME"; then
@@ -320,11 +320,11 @@ it2 session send-key "$TEST" enter
 ### Monitor and Check Responses
 ```bash
 # Get current screen content
-it2 text get-screen "$TEST"
+it2 session get-screen "$TEST"
 
 # Check for specific patterns
-it2 text get-screen "$TEST" | grep -i "agent_name"
-it2 text get-screen "$TEST" | grep "Task"
+it2 session get-screen "$TEST" | grep -i "agent_name"
+it2 session get-screen "$TEST" | grep "Task"
 ```
 
 ### Session Cleanup

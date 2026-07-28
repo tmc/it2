@@ -195,7 +195,7 @@ it2 session send-text "$SESSION" "cd ~/my-app && codex 'Add authentication to th
 
 ```bash
 # View session buffer (last 20 lines)
-it2 text get-buffer "$SESSION" | tail -20
+it2 session get-buffer "$SESSION" | tail -20
 
 # Get session info
 it2 session get-info "$SESSION" --format json
@@ -412,10 +412,10 @@ it2 session send-text "$S" "cd ~/proj && codex --full-auto 'Run tests'"
 
 ```bash
 # Check if session is complete
-it2 text get-buffer "$SESSION" | grep -q "Task completed\|Error\|Done" && echo "Done" || echo "Still running"
+it2 session get-buffer "$SESSION" | grep -q "Task completed\|Error\|Done" && echo "Done" || echo "Still running"
 
 # Monitor in real-time
-watch -n 2 "it2 text get-buffer $SESSION | tail -20"
+watch -n 2 "it2 session get-buffer $SESSION | tail -20"
 ```
 
 ### Session Cleanup
@@ -434,7 +434,7 @@ it2 session close "$SESSION"
 
 ```bash
 # Check for errors
-it2 text get-buffer "$SESSION" | grep -q "Error\|Failed"
+it2 session get-buffer "$SESSION" | grep -q "Error\|Failed"
 
 # If error found, create new session and retry
 if [ $? -eq 0 ]; then
@@ -487,7 +487,7 @@ codex
 
 ```bash
 # Check session buffer
-it2 text get-buffer "$SESSION"
+it2 session get-buffer "$SESSION"
 
 # Close and restart if needed
 it2 session close "$SESSION"
@@ -514,7 +514,7 @@ export IT2_DEBUG=1
 it2 session get-info "$SESSION" --format json | jq
 
 # View full session buffer
-it2 text get-buffer "$SESSION" | less
+it2 session get-buffer "$SESSION" | less
 ```
 
 ---
@@ -613,7 +613,7 @@ it2 session list --format json | \
     xargs -I {} it2 session close {}
 
 # Get session buffer
-it2 text get-buffer <session-id>
+it2 session get-buffer <session-id>
 
 # Get session info
 it2 session get-info <session-id> --format json

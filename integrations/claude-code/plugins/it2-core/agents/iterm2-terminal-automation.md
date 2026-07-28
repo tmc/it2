@@ -85,9 +85,9 @@ it2 session process <id>                    # Process inspection (Shell Integrat
 ### Buffer Access
 ```bash
 # Get buffer contents
-it2 text get-buffer <session-id>                    # Full scrollback
-it2 text get-buffer --lines 100 <id>                # Last 100 lines
-it2 text get-screen <id>                            # Current screen only
+it2 session get-buffer <session-id>                    # Full scrollback
+it2 session get-buffer --lines 100 <id>                # Last 100 lines
+it2 session get-screen <id>                            # Current screen only
 it2 text get-contents <id> --start-line 10 --end-line 20
 
 # Buffer manipulation
@@ -300,7 +300,7 @@ it2 notification test
 ```bash
 # OLD: Inefficient polling (30s delay)
 while true; do
-    it2 text get-buffer "$id" | grep "pattern"
+    it2 session get-buffer "$id" | grep "pattern"
     sleep 30
 done
 
@@ -557,7 +557,7 @@ monitor_session_with_events() {
     it2 notification monitor --type screen --session "$session_id" --format json | \
     while read -r event; do
         # Get current screen state
-        local screen=$(it2 text get-screen "$session_id")
+        local screen=$(it2 session get-screen "$session_id")
 
         # Check for intervention patterns
         if echo "$screen" | grep -q "⏵⏵ accept edits"; then
@@ -627,7 +627,7 @@ save_session_state() {
     it2 variable export --scope session --session "$session_id" > "$state_file"
 
     # Save buffer
-    it2 text get-buffer "$session_id" > "${state_file}.buffer"
+    it2 session get-buffer "$session_id" > "${state_file}.buffer"
 
     # Save badge
     local badge=$(it2 badge get "$session_id")
@@ -761,8 +761,8 @@ it2 session send-text --send-cr <id> "command"
 it2 session send-key <id> ctrl-c
 
 # Text operations
-it2 text get-buffer <id>
-it2 text get-screen <id>
+it2 session get-buffer <id>
+it2 session get-screen <id>
 
 # Event-driven monitoring (KEY!)
 it2 notification monitor --type screen --session <id> --format json

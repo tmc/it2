@@ -133,10 +133,10 @@ echo "Development environment ready!"
 ### Capture and search content
 ```bash
 # Get current screen contents
-it2 text get-screen
+it2 session get-screen
 
 # Get buffer contents (scrollback)
-it2 text get-buffer --lines 100
+it2 session get-buffer --lines 100
 
 # Get specific line range
 it2 text get-contents --first-line 10 --num-lines 20

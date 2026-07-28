@@ -150,7 +150,7 @@ REQUIREMENTS:
 
   # Content & Text
 
-  it2 text get-buffer sess_abc123
+  it2 session get-buffer sess_abc123
   it2 badge set "PROD"
   it2 selection copy
 
