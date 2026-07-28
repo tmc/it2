@@ -4,9 +4,8 @@ A comprehensive guide to automating OpenAI's Codex CLI coding agent using the it
 
 **Tool:** Codex CLI (`@openai/codex`)
 **Type:** Local terminal-based coding agent
-**Last Updated:** 2025-10-07
+**Last Updated:** 2026-07-28
 **Repository:** https://github.com/openai/codex
-**⚠️ Note:** Requires active monitoring - may stop mid-execution. Good structure but less reliable than Gemini or Claude.
 
 ## Table of Contents
 
@@ -30,7 +29,7 @@ This guide demonstrates how to use `it2` (iTerm2 CLI) to automate OpenAI's Codex
 - **Parallel code generation**: Run multiple Codex sessions simultaneously across projects
 - **Batch task execution**: Process multiple coding tasks in parallel using `codex exec`
 - **Interactive session management**: Monitor and control Codex sessions with it2
-- **Production automation**: Build reliable, production-grade workflows with Codex
+- **Automation workflows**: Run repeatable tasks with `codex exec`
 
 ### What is Codex CLI?
 
@@ -47,14 +46,6 @@ Codex is OpenAI's local coding agent that runs in your terminal. Unlike the depr
 Use Codex when you want an interactive terminal coding agent or a
 non-interactive `codex exec` workflow. Choose tools based on the permissions,
 automation interface, and model access required by your project.
-
-**Known Issues**:
-- ⚠️ May stop mid-execution without clear error
-- ⚠️ Requires manual guidance to complete tasks
-- ⚠️ Less consistent than Gemini or Claude
-- ⚠️ Created structure but may not generate code
-
-See [Comparison with Other AI CLI Tools](#comparison-with-other-ai-cli-tools) for detailed analysis.
 
 ### Prerequisites
 
@@ -660,96 +651,6 @@ it2 session set-badge "$SESSION" "📖 Docs"
 it2 session send-text "$SESSION" "cd ~/repo"
 it2 session send-text "$SESSION" "codex exec 'Update README.md with latest features and API changes'"
 ```
-
----
-
-## Comparison with Other AI CLI Tools
-
-Based on live testing with equal approval handling (2025-10-07, multiple test runs):
-
-### Codex CLI vs Gemini CLI vs Claude Code
-
-**Test Task**: Create Go CLI tool for JSON pretty-printing with colors
-
-| Tool | Completion | Approvals | Binary Built | Lines of Code | Reliability |
-|------|------------|-----------|--------------|---------------|-------------|
-| **Codex CLI** | ✅ 100% | 0* | ❌ No | 158 | ⭐⭐ (2/5) |
-| **Gemini CLI** | ✅ 100% | 3 | ✅ Yes | 72 | ⭐⭐⭐⭐⭐ (5/5) |
-| **Claude Code** | ✅ 100% | 1** | ❌ No | 119 | ⭐⭐⭐⭐ (4/5) |
-
-*Silent operation - works without visible approvals but inconsistent
-**Using "allow all edits" option - otherwise ~60 individual approvals
-
-### Codex Observations
-
-**What Worked**:
-- ✅ **Most detailed implementation** (158 lines)
-- ✅ **Thorough error handling** (checks for empty input, trailing data)
-- ✅ **Sorts JSON keys** alphabetically (same as Gemini)
-- ✅ **Silent operation** (no approval interruptions)
-- ✅ **Working code** when it completes
-
-**What Didn't Work**:
-- ❌ **No completion signals** - unclear when done
-- ❌ **Buffer monitoring fails** - appears empty during execution
-- ❌ **Stdin issues** - `echo | go run main.go` fails, `< file` works
-- ❌ **Inconsistent behavior** - sometimes completes, sometimes stops
-- ❌ **No status updates** - can't monitor progress
-- ❌ **Can't detect errors** - no way to know if it failed
-
-### Recommendations
-
-**Use Gemini CLI for**:
-- ⭐ **Automation** - only 3 approvals, clear completion
-- ⭐ **Complete deliverables** - builds binaries automatically
-- ⭐ **Self-testing** - verifies functionality before completion
-- ⭐ **Reliable completion** - always completes successfully
-
-**Use Claude Code for**:
-- ⭐ **Controlled workflows** - single "allow all" approval
-- ⭐ **Seeing every action** - clear status updates
-- ⭐ **Detailed tracking** - todo list, progress indicators
-- ⭐ **Sensitive operations** - granular control available
-
-**Avoid Codex CLI for automation** - use only for experimental/manual work:
-- ❌ No way to detect completion
-- ❌ Buffer monitoring doesn't work
-- ❌ Silent operation prevents progress tracking
-- ❌ Inconsistent behavior across runs
-- ❌ Stdin handling issues break testing
-
-**If you must use Codex**, use file-based monitoring:
-```bash
-# Don't rely on buffer - watch for file creation instead
-TIMEOUT=60
-START=$(date +%s)
-while [ ! -f main.go ]; do
-    NOW=$(date +%s)
-    if [ $((NOW - START)) -gt $TIMEOUT ]; then
-        echo "Timeout - Codex may have stopped"
-        break
-    fi
-    sleep 2
-done
-
-# Verify it works (must use file redirect, not pipe)
-echo '{"test":123}' > /tmp/test.json
-if go run main.go < /tmp/test.json; then
-    echo "Success"
-else
-    echo "Failed or incomplete"
-fi
-```
-
-### Key Lesson
-
-**Codex is NOT suitable for automated workflows** due to:
-1. **No completion signals** - can't tell when it's done
-2. **Silent operation** - can't monitor progress
-3. **Inconsistent behavior** - sometimes works, sometimes doesn't
-4. **Buffer monitoring broken** - appears empty during execution
-
-Use Gemini (3 approvals, auto-tests) or Claude ("allow all" = 1 approval) instead.
 
 ---
 

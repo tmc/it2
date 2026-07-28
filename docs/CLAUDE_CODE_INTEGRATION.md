@@ -36,7 +36,7 @@ The it2 repository provides a Claude Code marketplace with 4 essential plugins:
 ### Why Use This Marketplace?
 
 - **Pre-built Expertise**: Agents with deep knowledge of it2 CLI, iTerm2, and Claude Code
-- **Production-Ready**: Battle-tested patterns and best practices built-in
+- **Documented workflows**: Examples cover common automation and plugin tasks
 - **Composable**: Mix and match plugins for complex workflows
 - **Maintained**: Updated alongside it2 CLI and Claude Code development
 
