@@ -1,4 +1,4 @@
-.PHONY: build clean test proto install deps tidy gen-docs
+.PHONY: build clean test proto install deps tidy gen-docs render-docs check-docs
 
 # Build variables
 BINARY_NAME=it2
@@ -58,3 +58,14 @@ dist: clean
 gen-docs:
 	rm ./docs/it2_*.md || true
 	go run cmd/gen-docs/main.go --website --hierarchy --doc-path ./docs
+
+# Render the documentation site.
+render-docs: gen-docs
+	rm ./docs/*.html || true
+	cd docs && md2html -templates templates/ -allow-unsafe -vet -html=. -index=README.md -html-ext=html
+
+# Check generated pages and local links. The hierarchy is a pure function of the
+# command tree, so a diff here means the checked-in copy is stale.
+check-docs: render-docs
+	git diff --exit-code -- docs/command-hierarchy.json
+	go run ./cmd/docs-check
