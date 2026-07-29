@@ -103,26 +103,6 @@ var rootCmd = &cobra.Command{
 	Long: `A powerful command-line tool for controlling iTerm2. Provides comprehensive access to terminal automation,
 session management, and advanced iTerm2 features.
 
-COMMAND GROUPS:
-
-Quick Access Commands
-  get-screen, get-buffer, split - Convenient shortcuts for common operations
-
-Core Operations
-  app, session, tab, window - Control application and core UI elements
-
-Content & Text
-  badge, selection, text - Manage content, buffers, and text operations
-
-Configuration
-  auth, color, plugins, profile, statusbar, variable - Manage settings and appearance
-
-Monitoring
-  job, notification, prompt, shell - Monitor state and events
-
-Advanced
-  arrangement, broadcast, tmux - Advanced features and integrations
-
 AUTHENTICATION:
   The tool automatically requests authentication from iTerm2 on first use.
   iTerm2 will prompt to allow API access. No manual setup required.
