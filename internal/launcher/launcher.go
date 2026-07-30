@@ -23,17 +23,31 @@ func SocketExists() bool {
 	return err == nil
 }
 
-// IsITerm2Installed checks if iTerm2.app exists on the system
+// IsITerm2Installed reports whether an iTerm2 application bundle is installed.
 func IsITerm2Installed() bool {
-	// Check /Applications/iTerm.app
-	if _, err := os.Stat("/Applications/iTerm.app"); err == nil {
-		return true
+	dirs := []string{"/Applications"}
+	if home, err := os.UserHomeDir(); err == nil {
+		dirs = append(dirs, filepath.Join(home, "Applications"))
 	}
-	// Check ~/Applications/iTerm.app
-	home, err := os.UserHomeDir()
-	if err == nil {
-		if _, err := os.Stat(filepath.Join(home, "Applications", "iTerm.app")); err == nil {
-			return true
+	return installedIn(dirs)
+}
+
+// installedIn reports whether any of dirs holds an iTerm2 application bundle.
+//
+// Bundles are matched by pattern rather than exact name: installations are not
+// always called iTerm.app, and side-by-side or renamed copies such as
+// "iTerm 2.app" are common. A missed match is not harmless, because it sends
+// LaunchITerm2 into a redundant Homebrew install of an already-present app.
+func installedIn(dirs []string) bool {
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if ok, _ := filepath.Match("iTerm*.app", e.Name()); ok {
+				return true
+			}
 		}
 	}
 	return false
