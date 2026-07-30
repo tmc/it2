@@ -1,6 +1,8 @@
 
 # Compiled binaries
 /it2
+/cmd/it2/it2
+/dist/
 it2-test
 *.exe
 
