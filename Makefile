@@ -3,8 +3,8 @@
 # Build variables
 BINARY_NAME=it2
 VERSION=$(shell git describe --tags --always --dirty)
-BUILD_TIME=$(shell date -u '+%Y-%m-%d %H:%M:%S')
-LDFLAGS=-ldflags "-X main.version=$(VERSION) -X main.buildTime=$(BUILD_TIME)"
+LDFLAGS=-ldflags "-X main.version=$(VERSION)"
+PKG=./cmd/it2
 
 # Default target
 all: deps proto build
@@ -14,9 +14,10 @@ build: install
 
 # Install the application
 install:
-	go install
+	go install $(LDFLAGS) $(PKG)
 
 clean:
+	rm -rf dist
 
 # Generate protobuf code using Buf
 proto:
@@ -49,14 +50,14 @@ tidy:
 # Create distribution binaries
 dist: clean
 	mkdir -p dist
-	GOOS=darwin GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_darwin_amd64
-	GOOS=darwin GOARCH=arm64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_darwin_arm64
-	GOOS=linux GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_linux_amd64
-	GOOS=windows GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_windows_amd64.exe
+	GOOS=darwin GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_darwin_amd64 $(PKG)
+	GOOS=darwin GOARCH=arm64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_darwin_arm64 $(PKG)
+	GOOS=linux GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_linux_amd64 $(PKG)
+	GOOS=windows GOARCH=amd64 go build $(LDFLAGS) -o dist/$(BINARY_NAME)_windows_amd64.exe $(PKG)
 
 # Generate documentation
 gen-docs:
-	rm ./docs/it2_*.md || true
+	rm ./docs/it2*.md || true
 	go run cmd/gen-docs/main.go --website --hierarchy --doc-path ./docs
 
 # Render the documentation site.
