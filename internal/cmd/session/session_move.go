@@ -17,7 +17,10 @@ func newMoveCommand() *cobra.Command {
 		Long: `Move a session to become a split pane by splitting another session.
 
 The source session will be moved to split the destination session's pane.
-This uses iTerm2's built-in move_session function.
+
+By default the split is horizontal (source below destination). Use --vertical
+for a left/right split, and --before to place the source above (horizontal) or
+to the left of (vertical) the destination instead of below or to its right.
 
 The move will fail if:
   - Either session ID is invalid
@@ -26,8 +29,11 @@ The move will fail if:
   - Either session is locked
   - Panes are maximized (will auto-unmaximize)`,
 		Example: cmdutil.Doc(`
-			# Move current session to split below another session (horizontal)
+			# Move current session below another session (horizontal split)
 			$ it2 session move $ITERM_SESSION_ID sess_abc123
+
+			# Move session above the destination (horizontal split before)
+			$ it2 session move sess_abc123 sess_def456 --before
 
 			# Move session to the left of destination (vertical split before)
 			$ it2 session move sess_abc123 sess_def456 --vertical --before
@@ -45,8 +51,8 @@ The move will fail if:
 		RunE: runMove,
 	}
 
-	cmd.Flags().BoolP("vertical", "v", false, "Split destination vertically (default: horizontal)")
-	cmd.Flags().BoolP("before", "b", false, "Place source before/above destination (default: after/below)")
+	cmd.Flags().BoolP("vertical", "v", false, "Split destination left/right instead of top/bottom")
+	cmd.Flags().BoolP("before", "b", false, "Place source above (or left of) destination instead of below (or right of) it")
 	cmd.Flags().Bool("json", false, "Output result as JSON")
 	cmd.Flags().BoolP("quiet", "q", false, "Quiet mode - minimal output")
 
@@ -108,17 +114,17 @@ func runMove(cmd *cobra.Command, args []string) error {
 		return formatting.PrintJSON(result)
 	}
 
-	direction := "horizontal"
-	if vertical {
-		direction = "vertical"
-	}
-	position := "after"
-	if before {
-		position = "before"
+	placement := "below"
+	switch {
+	case vertical && before:
+		placement = "left of"
+	case vertical:
+		placement = "right of"
+	case before:
+		placement = "above"
 	}
 
-	fmt.Printf("Successfully moved session %s to %s split %s %s\n",
-		sourceID, direction, position, destID)
+	fmt.Printf("Moved session %s %s %s\n", sourceID, placement, destID)
 
 	return nil
 }
