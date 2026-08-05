@@ -740,8 +740,8 @@ func (c *Client) ResetSessionBadgeToProfile(ctx context.Context, sessionID strin
 // Parameters:
 //   - sourceSessionID: The session to move
 //   - destSessionID: The destination session to split
-//   - vertical: If true, split destination vertically; if false, horizontally
-//   - before: If true, place source before/above destination; if false, after/below
+//   - vertical: If true, split destination left/right; if false, top/bottom
+//   - before: If true, place source left of / above destination; if false, right of / below
 //
 // The function will fail if:
 //   - Either session ID is invalid
@@ -752,16 +752,20 @@ func (c *Client) ResetSessionBadgeToProfile(ctx context.Context, sessionID strin
 func (c *Client) MoveSession(ctx context.Context, sourceSessionID, destSessionID string, vertical, before bool) error {
 	// Construct the invocation string for iterm2.move_session
 	// Format: iterm2.move_session(session: "id1", destination: "id2", vertical: true, before: false)
-	// Note: iTerm2's "before" parameter is inverted from intuitive expectation:
-	//   before=false → northHalf/eastHalf (places source BEFORE/ABOVE destination)
-	//   before=true → southHalf/westHalf (places source AFTER/BELOW destination)
-	// So we invert the user's "before" flag to match expected behavior
+	// iTerm2 maps (vertical, before) to the half of the destination that the
+	// source occupies: (false,false)=north, (false,true)=south,
+	// (true,false)=east, (true,true)=west. The horizontal axis is therefore
+	// inverted relative to "before means above/left", the vertical axis is not.
+	iterm2Before := before
+	if !vertical {
+		iterm2Before = !before
+	}
 	invocation := fmt.Sprintf(
 		"iterm2.move_session(session: %s, destination: %s, vertical: %t, before: %t)",
 		jsonQuote(sourceSessionID),
 		jsonQuote(destSessionID),
 		vertical,
-		!before, // Invert to match intuitive expectation
+		iterm2Before,
 	)
 
 	// Invoke the function with session context (using source session)
