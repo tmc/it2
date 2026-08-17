@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/tmc/it2/internal/registry"
 )
 
 // NormalizeSessionID extracts the UUID part from ITERM_SESSION_ID format
@@ -22,8 +24,12 @@ func NormalizeSessionID(sessionID string) string {
 
 // ResolveSessionID resolves a session ID with intelligent fallback and prefix matching
 // 1. If sessionID is empty, uses $ITERM_SESSION_ID environment variable
-// 2. Normalizes the session ID format (removes ITERM_SESSION_ID prefix if present)
-// 3. Expands short session ID prefixes to full IDs by matching against available sessions
+// 2. Resolves an @alias through the local registry
+// 3. Normalizes the session ID format (removes ITERM_SESSION_ID prefix if present)
+// 4. Expands short session ID prefixes to full IDs by matching against available sessions
+//
+// Aliases resolve here, at use time rather than at binding time, so a name
+// keeps pointing at its session across re-homing, restarts, and renumbering.
 func (c *Client) ResolveSessionID(ctx context.Context, sessionID string) (string, error) {
 	// If no session ID provided, try environment variable
 	if sessionID == "" {
@@ -31,6 +37,17 @@ func (c *Client) ResolveSessionID(ctx context.Context, sessionID string) (string
 		if sessionID == "" {
 			return "", fmt.Errorf("no session ID provided and $ITERM_SESSION_ID environment variable not set")
 		}
+	}
+
+	if registry.IsAlias(sessionID) {
+		alias, ok, err := registry.LookupAlias(sessionID)
+		if err != nil {
+			return "", fmt.Errorf("failed to read alias registry: %w", err)
+		}
+		if !ok {
+			return "", fmt.Errorf("no session alias named %q; run 'it2 session alias list' to see the bound names", registry.TrimAlias(sessionID))
+		}
+		sessionID = alias.SessionID
 	}
 
 	// Normalize the session ID format

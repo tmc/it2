@@ -64,6 +64,13 @@ func GetURL(cmd *cobra.Command) string {
 	return wsURL
 }
 
+// GetTimeout extracts the request timeout from a command's flags.
+// Falls back to the root command's persistent flag, then 60s.
+func GetTimeout(cmd *cobra.Command) time.Duration {
+	_, timeout, _ := GetFlags(cmd)
+	return timeout
+}
+
 // GetExtendedFlags extracts common flags plus column/sort options from a command.
 // Returns: wsURL, timeout, format, columns, sortBy, sortReverse
 func GetExtendedFlags(cmd *cobra.Command) (wsURL string, timeout time.Duration, format string, columns []string, sortBy string, sortReverse bool) {

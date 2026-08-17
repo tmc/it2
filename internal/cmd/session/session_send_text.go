@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"github.com/tmc/it2/internal/cmdcore"
 	"github.com/tmc/it2/internal/cmdutil"
 	"github.com/tmc/it2/internal/completion"
+	"github.com/tmc/it2/internal/destination"
 	"github.com/tmc/it2/internal/formatting"
 	"github.com/tmc/it2/internal/plugins"
 	"github.com/tmc/it2/internal/sessionid"
@@ -73,6 +75,16 @@ func applyTemplate(templateStr, text, sessionID string) (string, error) {
 	}
 
 	return buf.String(), nil
+}
+
+// preconditionError reports a destination-identity condition that did not
+// hold. It is distinguished from other errors so send-text can exit 4.
+type preconditionError struct {
+	message string
+}
+
+func (e *preconditionError) Error() string {
+	return "pre-condition not met: " + e.message
 }
 
 type confirmationOptions struct {
@@ -627,9 +639,28 @@ Use --skip-newline to send text without any line terminator.
 Use --send-lf to send line feed (\\n) to move to new line without executing.
 
 Pre-conditions:
-The --require flag allows checking pre-conditions before sending text.
-This is useful for automation to ensure the session is ready.
-Multiple conditions can be specified and all must pass.
+The --require flag checks pre-conditions before sending text. Multiple
+conditions can be specified and all must pass.
+
+Readiness conditions ask whether the destination can accept text now, and are
+waited on until --require-timeout expires:
+
+  is-at-prompt, is-at-empty-prompt, has-no-partial-input, has-no-queued-messages
+
+Identity conditions ask whether the destination is who you meant. They are
+answered immediately — retrying cannot make a pane become the agent you
+meant — and fail with exit 4:
+
+  is-agent              destination runs a known agent harness
+  process=<name>        destination runs the named program
+  conversation=<id>     destination runs that agent conversation, per the
+                        event stream 'it2 plugin agent-hook --install' writes
+  not-stale             destination has not been marked stale
+
+Identity conditions matter because exit 0 means the keystrokes were typed, not
+that the intended agent received them. When a session dies, iTerm2 restores its
+id as a shell; without an identity condition, text meant for an agent is typed
+into that shell, reported as delivered, and answered with a syntax error.
 
 Session Context Logging:
   Each send-text command outputs a structured log line to stderr showing source and destination:
@@ -641,7 +672,7 @@ Exit Codes:
   1 - Error (connection failure, invalid arguments, self-send without --allow-self)
   2 - Partial delivery (some text delivered, retryable with --retry)
   3 - No delivery (session busy/modal, retryable with --retry)
-  4 - Modal detected (not safe to send)
+  4 - Not safe to send (modal detected, or an identity pre-condition failed)
 
 Troubleshooting:
 If you see "⚠ Text partially delivered" warnings:
@@ -674,6 +705,15 @@ If you see "⚠ Text partially delivered" warnings:
 
 			# Multiple conditions for Claude sessions
 			$ it2 session send-text 7AA9 --require is-claude-session,is-at-prompt,is-at-empty-prompt,has-no-queued-messages 'your command'
+
+			# Refuse to type into a shell that inherited an agent's pane id
+			$ it2 session send-text 7AA9 --require is-agent 'status?'
+
+			# Address a peer by name, and check it is still that conversation
+			$ it2 session send-text @reviewer --require conversation=8ff1c2de 'ready'
+
+			# Refuse to send to a pane marked stale
+			$ it2 session send-text 7AA9 --require not-stale 'ping'
 
 			# Retry on transient failures (exits 2 or 3)
 			$ it2 session send-text 7AA9 --retry 3 --retry-delay 2s 'command'
@@ -802,7 +842,15 @@ func runSendText(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := runPreconditions(cmd, sessionID, text, settings); err != nil {
+	if err := runPreconditions(ctx, c, sessionID, text, settings); err != nil {
+		// A destination that is not who the sender meant is exit 4, the same
+		// "not safe to send" code a modal produces, so automation can tell it
+		// apart from a connection failure.
+		var precondition *preconditionError
+		if errors.As(err, &precondition) {
+			fmt.Fprintf(os.Stderr, "✗ %s\n", precondition.message)
+			os.Exit(4)
+		}
 		return err
 	}
 
@@ -982,13 +1030,31 @@ func maybeConfirmSend(ctx context.Context, cmd *cobra.Command, c *client.Client,
 	return nil
 }
 
-func runPreconditions(cmd *cobra.Command, sessionID, text string, settings sendTextSettings) error {
+func runPreconditions(ctx context.Context, c *client.Client, sessionID, text string, settings sendTextSettings) error {
 	if len(settings.requireConditions) == 0 {
 		return nil
 	}
 
 	for _, condition := range settings.requireConditions {
 		if condition == "" {
+			continue
+		}
+
+		// Destination-identity conditions are answered in process. They ask
+		// who the destination is rather than whether it is ready, so there is
+		// nothing to wait for: retrying cannot make a pane become the agent
+		// the sender meant.
+		if check, ok := destination.Parse(condition); ok {
+			result, err := check.Run(ctx, c, sessionID)
+			if err != nil {
+				return fmt.Errorf("pre-condition check failed: %w", err)
+			}
+			if !result.OK {
+				return &preconditionError{message: result.Message}
+			}
+			if settings.verbosePrecondition {
+				fmt.Fprintf(os.Stderr, "Pre-condition satisfied: %s\n", result.Message)
+			}
 			continue
 		}
 

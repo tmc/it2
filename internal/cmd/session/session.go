@@ -309,6 +309,14 @@ func NewCommand() *cobra.Command {
 	tagCmd := newTagCommand()
 	tagCmd.GroupID = "properties"
 	cmd.AddCommand(tagCmd)
+
+	aliasCmd := newAliasCommand()
+	aliasCmd.GroupID = "management"
+	cmd.AddCommand(aliasCmd)
+
+	markStaleCmd := newMarkStaleCommand()
+	markStaleCmd.GroupID = "management"
+	cmd.AddCommand(markStaleCmd)
 	// Hidden/Advanced commands (no group)
 	cmd.AddCommand(newSplitsCommand())
 	cmd.AddCommand(newSplitsAliasCommand())
