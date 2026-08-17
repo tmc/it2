@@ -62,6 +62,102 @@ func short(sessionID string) string {
 	return sessionID
 }
 
+// An Origin records where a session was before it was moved, so the move can
+// be undone. Tab and window ids are recorded for context, but the neighbour is
+// what an undo actually aims at: ids are recycled and renumbered, while a pane
+// that shared the tab is a live anchor.
+type Origin struct {
+	SessionID    string    `json:"session_id"`
+	WindowID     string    `json:"window_id,omitempty"`
+	WindowNumber int32     `json:"window_number,omitempty"`
+	TabID        string    `json:"tab_id,omitempty"`
+	NeighborID   string    `json:"neighbor_id,omitempty"`
+	Vertical     bool      `json:"vertical,omitempty"`
+	Before       bool      `json:"before,omitempty"`
+	MovedAt      time.Time `json:"moved_at"`
+}
+
+// Describe renders an origin for a human.
+func (o *Origin) Describe() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "window %d", o.WindowNumber)
+	if o.TabID != "" {
+		fmt.Fprintf(&b, ", tab %s", o.TabID)
+	}
+	if o.NeighborID != "" {
+		fmt.Fprintf(&b, ", next to %s", short(o.NeighborID))
+	}
+	return b.String()
+}
+
+func originPath(sessionID string) (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "sessions", sessionID, "move-origin.json"), nil
+}
+
+// LoadOrigin returns where a session was before its last recorded move, or nil
+// if no move was recorded.
+func LoadOrigin(sessionID string) (*Origin, error) {
+	path, err := originPath(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+
+	var o Origin
+	if err := json.Unmarshal(data, &o); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+	if o.SessionID == "" {
+		o.SessionID = sessionID
+	}
+	return &o, nil
+}
+
+// SaveOrigin records where a session was before a move.
+func SaveOrigin(o *Origin) error {
+	if o.SessionID == "" {
+		return fmt.Errorf("origin has no session id")
+	}
+	if o.MovedAt.IsZero() {
+		o.MovedAt = time.Now()
+	}
+	path, err := originPath(o.SessionID)
+	if err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(o, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal origin: %w", err)
+	}
+	return writeFile(path, append(data, '\n'))
+}
+
+// ClearOrigin forgets a recorded move.
+func ClearOrigin(sessionID string) (bool, error) {
+	path, err := originPath(sessionID)
+	if err != nil {
+		return false, err
+	}
+	err = os.Remove(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("remove %s: %w", path, err)
+	}
+	return true, nil
+}
+
 // Dir returns the it2 state directory, creating nothing.
 func Dir() (string, error) {
 	home, err := os.UserHomeDir()

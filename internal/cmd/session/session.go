@@ -92,6 +92,10 @@ func NewCommand() *cobra.Command {
 	moveCmd.GroupID = "management"
 	cmd.AddCommand(moveCmd)
 
+	unmoveCmd := newUnmoveCommand()
+	unmoveCmd.GroupID = "management"
+	cmd.AddCommand(unmoveCmd)
+
 	buryCmd := newBuryCommand()
 	buryCmd.GroupID = "management"
 	cmd.AddCommand(buryCmd)
