@@ -18,6 +18,7 @@ func NewCommand() *cobra.Command {
 	cmd.AddCommand(newSubscribeCommand())
 	cmd.AddCommand(newListTypesCommand())
 	cmd.AddCommand(newMonitorCommand())
+	cmd.AddCommand(newSinkCommand())
 	cmd.AddCommand(newUnsubscribeCommand())
 	cmd.AddCommand(newStatusCommand())
 
