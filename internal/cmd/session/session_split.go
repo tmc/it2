@@ -1,15 +1,18 @@
 package session
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/tmc/it2/internal/client"
 	"github.com/tmc/it2/internal/cmdcore"
 	"github.com/tmc/it2/internal/cmdutil"
 	"github.com/tmc/it2/internal/formatting"
+	"github.com/tmc/it2/internal/panesize"
 	pb "github.com/tmc/it2/proto"
 )
 
@@ -22,6 +25,12 @@ func newSplitCommand() *cobra.Command {
 If no session-id is provided, uses -s/--session flag, then $ITERM_SESSION_ID environment variable.
 If neither --horizontal nor --vertical is specified, automatically chooses based on
 session dimensions: vertical split when width > height, horizontal otherwise.
+
+A split can produce a pane nothing can drive: at 80x1 a pane hosts a live
+agent that cannot render a TUI and cannot be sent text, and no listing reports
+that state. --min-rows and --min-cols refuse such a split before it happens,
+and --else new-tab or --else new-window place the session somewhere it fits
+instead of failing.
 
 NOTE: The new pane is positioned adjacent to the session being split. When splitting
 the same session twice, the second new pane appears next to the original session,
@@ -52,6 +61,12 @@ to control positioning.`,
 			# Split with a specific working directory
 			$ it2 session split --cwd /path/to/project
 
+			# Refuse to create a pane too small to drive
+			$ it2 session split --min-rows 20
+
+			# ... and put it in a tab of its own instead of failing
+			$ it2 session split --min-rows 20 --else new-tab
+
 			# Create left-right layout: use --before for left, default for right
 			$ LEFT=$(it2 session split -v --before)
 			$ RIGHT=$(it2 session split -v)
@@ -79,10 +94,21 @@ to control positioning.`,
 			_, _, format := cmdcore.GetFlags(cmd)
 			jsonOutput := jsonFlag || format == "json"
 			quiet, _ := cmd.Flags().GetBool("quiet")
+			minRows, _ := cmd.Flags().GetInt("min-rows")
+			minCols, _ := cmd.Flags().GetInt("min-cols")
+			fallback, _ := cmd.Flags().GetString("else")
 
 			// Validate flags
 			if vertical && horizontal {
 				return fmt.Errorf("cannot specify both --vertical and --horizontal")
+			}
+			switch fallback {
+			case "error", "new-tab", "new-window":
+			default:
+				return fmt.Errorf("invalid --else %q (must be error, new-tab, or new-window)", fallback)
+			}
+			if cmd.Flags().Changed("else") && minRows <= 0 && minCols <= 0 {
+				return fmt.Errorf("--else needs --min-rows or --min-cols to have something to fall back from")
 			}
 
 			// If neither flag is specified, we'll auto-detect based on dimensions
@@ -165,6 +191,36 @@ to control positioning.`,
 				customProps = []*pb.ProfileProperty{
 					{Key: &customDirKey, JsonValue: &customDirVal},
 					{Key: &workingDirKey, JsonValue: &workingDirVal},
+				}
+			}
+
+			// Refuse a split that would produce a pane nothing can drive. A
+			// pane at 80x1 hosts a live agent that cannot render a TUI and
+			// cannot be sent text: alive and unreachable, which is worse than
+			// a split that did not happen. Warning after the fact does not
+			// help, because the pane already exists.
+			if minRows > 0 || minCols > 0 {
+				rows, cols, err := sessionGridSize(ctx, c, sessionID)
+				if err != nil {
+					return fmt.Errorf("failed to measure session %s: %w", shortID(sessionID), err)
+				}
+				newRows, newCols := panesize.AfterSplit(rows, cols, isVertical)
+				if ok, reason := panesize.Usable(newRows, newCols, minRows, minCols); !ok {
+					switch fallback {
+					case "error":
+						return fmt.Errorf("refusing to split %s: the new pane would be %dx%d (%s); pass --else new-tab or --else new-window to place it elsewhere",
+							shortID(sessionID), newCols, newRows, reason)
+					case "new-tab", "new-window":
+						if !quiet {
+							fmt.Fprintf(os.Stderr, "Splitting %s would give %dx%d (%s); using a %s instead\n",
+								shortID(sessionID), newCols, newRows, reason, fallback)
+						}
+						newSessionID, err := splitFallback(ctx, c, sessionID, fallback == "new-window", profileName, cwd)
+						if err != nil {
+							return err
+						}
+						return reportNewPane(ctx, c, newSessionID, command, badge, quiet, jsonOutput)
+					}
 				}
 			}
 
@@ -286,5 +342,98 @@ to control positioning.`,
 	cmd.Flags().Bool("json", false, "Output result as JSON (equivalent to --format json)")
 	cmd.Flags().MarkHidden("json")
 	cmd.Flags().BoolP("quiet", "q", false, "Only output the new session ID (for scripting)")
+	cmd.Flags().Int("min-rows", 0, "Refuse the split if the new pane would have fewer rows than this")
+	cmd.Flags().Int("min-cols", 0, "Refuse the split if the new pane would have fewer columns than this")
+	cmd.Flags().String("else", "error", "What to do when the split is refused: error, new-tab, new-window")
 	return cmd
+}
+
+// sessionGridSize reports a session's current size in rows and columns.
+func sessionGridSize(ctx context.Context, c *client.Client, sessionID string) (rows, cols int, err error) {
+	raw, err := c.GetSessionProperty(ctx, sessionID, "grid_size")
+	if err != nil {
+		return 0, 0, err
+	}
+	var size struct {
+		Width  int `json:"width"`
+		Height int `json:"height"`
+	}
+	if err := json.Unmarshal([]byte(raw), &size); err != nil {
+		return 0, 0, fmt.Errorf("parse grid size %q: %w", raw, err)
+	}
+	return size.Height, size.Width, nil
+}
+
+// splitFallback places a new session in a tab or window of its own, for when
+// splitting would have produced an undrivable pane.
+func splitFallback(ctx context.Context, c *client.Client, sessionID string, newWindow bool, profileName, cwd string) (string, error) {
+	if profileName == "" {
+		profileName = profileOf(ctx, c, sessionID)
+	}
+
+	var (
+		resp *pb.CreateTabResponse
+		err  error
+	)
+	if newWindow {
+		resp, err = c.CreateWindow(ctx, profileName)
+	} else {
+		windowID, wErr := c.GetSessionProperty(ctx, sessionID, "window_id")
+		if wErr != nil {
+			windowID = ""
+		}
+		resp, err = c.CreateTabWithOptions(ctx, profileName, windowID, 0, "")
+	}
+	if err != nil {
+		return "", fmt.Errorf("failed to create the fallback destination: %w", err)
+	}
+	newSessionID := resp.GetSessionId()
+	if newSessionID == "" {
+		return "", fmt.Errorf("the new tab or window reported no session")
+	}
+
+	// Splits inherit the working directory through a custom profile; a new
+	// tab does not, so send it.
+	if cwd != "" {
+		if err := c.SendText(ctx, newSessionID, fmt.Sprintf("cd %q\n", cwd)); err != nil {
+			fmt.Fprintf(os.Stderr, "warning: failed to set the working directory: %v\n", err)
+		}
+	}
+	return newSessionID, nil
+}
+
+// reportNewPane runs the post-creation steps a split would have run, so the
+// fallback path behaves like the split it replaced.
+func reportNewPane(ctx context.Context, c *client.Client, sessionID, command, badge string, quiet, jsonOutput bool) error {
+	if command != "" {
+		if err := c.SendText(ctx, sessionID, command+"\n"); err != nil && !quiet {
+			fmt.Fprintf(os.Stderr, "Warning: Failed to send command to new session: %v\n", err)
+		}
+	}
+	if badge != "" {
+		if err := c.SetSessionProperty(ctx, sessionID, "badge_text", badge); err != nil && !quiet {
+			fmt.Fprintf(os.Stderr, "Warning: Failed to set badge on session %s: %v\n", sessionID, err)
+		}
+	}
+
+	switch {
+	case quiet:
+		fmt.Println(sessionID)
+	case jsonOutput:
+		result := map[string]interface{}{
+			"success":         true,
+			"new_session_id":  sessionID,
+			"all_session_ids": []string{sessionID},
+		}
+		if badge != "" {
+			result["badge_set"] = badge
+		}
+		if command != "" {
+			result["command_sent"] = command
+		}
+		return formatting.PrintJSON(result)
+	default:
+		fmt.Printf("Created new pane: %s\n", sessionID)
+	}
+	return nil
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/tmc/it2/internal/client"
 	"github.com/tmc/it2/internal/formatting"
+	"github.com/tmc/it2/internal/panesize"
 	"github.com/tmc/it2/internal/plugins"
 	"github.com/tmc/it2/internal/scope"
 	"github.com/tmc/it2/internal/sessionvars"
@@ -37,6 +38,13 @@ type SharedListOptions struct {
 	// An empty name list with WithVars set fetches every variable.
 	Vars     []string
 	WithVars bool
+
+	// ShowUsable adds a judgement of whether each pane is big enough to
+	// drive; OnlyUnusable keeps just the ones that are not.
+	ShowUsable   bool
+	OnlyUnusable bool
+	MinRows      int
+	MinCols      int
 }
 
 // SharedListOperations provides shared listing functionality for both flat and hierarchical commands
@@ -107,6 +115,31 @@ func (s *SharedListOperations) ListSessions(opts SharedListOptions) error {
 			}
 		}
 		filteredSessions = append(filteredSessions, session)
+	}
+
+	// Judge pane usability. A pane at 80x1 hosts a live agent that cannot
+	// render a TUI and cannot be sent text, and no listing said so.
+	if opts.ShowUsable {
+		var usable []*client.SessionInfo
+		for _, session := range filteredSessions {
+			rows, cols := 0, 0
+			if size := session.GridSize; size != nil {
+				rows, cols = int(size.GetHeight()), int(size.GetWidth())
+			}
+			ok, reason := panesize.Usable(rows, cols, opts.MinRows, opts.MinCols)
+			if opts.OnlyUnusable && ok {
+				continue
+			}
+			if session.PluginData == nil {
+				session.PluginData = map[string]interface{}{}
+			}
+			session.PluginData["usable"] = reason
+			if !ok {
+				session.PluginData["usable"] = "NO: " + reason
+			}
+			usable = append(usable, session)
+		}
+		filteredSessions = usable
 	}
 
 	// Attach session variables, which ride the plugin-data channel so they

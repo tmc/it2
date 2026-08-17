@@ -9,6 +9,7 @@ import (
 	"github.com/tmc/it2/internal/cmdcore"
 	"github.com/tmc/it2/internal/cmdutil"
 	"github.com/tmc/it2/internal/completion"
+	"github.com/tmc/it2/internal/panesize"
 )
 
 func newListCommand() *cobra.Command {
@@ -68,6 +69,12 @@ func newListCommand() *cobra.Command {
 			# Show every session variable
 			$ it2 session list --vars=
 
+			# Flag panes that are too small to drive
+			$ it2 session list --usable
+
+			# List only the panes that are alive but unreachable
+			$ it2 session list --unusable
+
 			# Count total sessions
 			$ it2 session list -q | wc -l
 		`),
@@ -90,6 +97,13 @@ func newListCommand() *cobra.Command {
 			includeBuried, _ := cmd.Flags().GetBool("include-buried")
 
 			// Session variables to show alongside each session.
+			// Judge whether each pane is big enough to drive. Rows are already
+			// reported; the judgement is what consumers keep reinventing.
+			showUsable, _ := cmd.Flags().GetBool("usable")
+			onlyUnusable, _ := cmd.Flags().GetBool("unusable")
+			minRows, _ := cmd.Flags().GetInt("min-rows")
+			minCols, _ := cmd.Flags().GetInt("min-cols")
+
 			// --vars= with no names means every variable.
 			rawVars, _ := cmd.Flags().GetStringSlice("vars")
 			withVars := cmd.Flags().Changed("vars")
@@ -181,6 +195,10 @@ func newListCommand() *cobra.Command {
 				IncludeBuried: includeBuried,
 				Vars:          vars,
 				WithVars:      withVars,
+				ShowUsable:    showUsable || onlyUnusable,
+				OnlyUnusable:  onlyUnusable,
+				MinRows:       minRows,
+				MinCols:       minCols,
 			})
 		},
 	}
@@ -222,6 +240,13 @@ func newListCommand() *cobra.Command {
 	// Show session variables inline. This costs one API call per session, so
 	// name the variables you want; --vars= with no names fetches them all.
 	cmd.Flags().StringSlice("vars", nil, "Show these session variables (comma-separated; use --vars= for all)")
+
+	// Pane usability. A pane can be alive and unreachable at once, and
+	// nothing reported that.
+	cmd.Flags().Bool("usable", false, "Show whether each pane is big enough to drive")
+	cmd.Flags().Bool("unusable", false, "Show only panes too small to drive")
+	cmd.Flags().Int("min-rows", panesize.DefaultMinRows, "Rows a pane needs to count as usable")
+	cmd.Flags().Int("min-cols", panesize.DefaultMinCols, "Columns a pane needs to count as usable")
 
 	// Add no-hyperlinks flag (hidden)
 	cmd.Flags().Bool("no-hyperlinks", false, "Disable OSC 8 terminal hyperlinks in output")
