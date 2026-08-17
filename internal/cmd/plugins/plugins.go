@@ -52,6 +52,13 @@ Run a plugin directly with 'it2 plugin <name> [args...]'.`,
 	runCmd.GroupID = "run"
 	cmd.AddCommand(runCmd)
 
+	// agent-hook installs the event-logging handler into a coding agent's
+	// settings. It is built in rather than discovered, so it works before any
+	// plugin is on PATH.
+	agentHookCmd := newAgentHookCommand()
+	agentHookCmd.GroupID = "management"
+	cmd.AddCommand(agentHookCmd)
+
 	// Lazily discover plugins and register as direct subcommands on first use.
 	// This avoids scanning PATH at startup for every it2 invocation.
 	var pluginsDiscovered bool

@@ -1,13 +1,10 @@
 package plugins
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/tmc/it2/internal/agenthooks"
 	"github.com/tmc/it2/internal/plugins"
 )
 
@@ -18,25 +15,34 @@ func NewClaudeCodeHookCommand(meta plugins.PluginMetadata) *cobra.Command {
 }
 
 func newClaudeCodeHookCommand(meta plugins.PluginMetadata) *cobra.Command {
-	var install bool
-	var scope string
+	var (
+		install bool
+		scope   string
+		events  []string
+		matcher string
+		dryRun  bool
+	)
 
 	cmd := &cobra.Command{
 		Use:   "claude-code-hook",
 		Short: "Run claude-code-hook plugin or install it to Claude Code",
 		Long: fmt.Sprintf(`Run the claude-code-hook plugin or install it to Claude Code settings.
 
-The claude-code-hook plugin logs all Claude Code events to your iTerm2 session's
-artifact directory: ~/.it2/sessions/$ITERM_SESSION_ID/claude-code-events.ndjson
+The claude-code-hook plugin logs Claude Code events to your iTerm2 session's
+artifact directory: ~/.it2/sessions/<session-id>/artifacts/claude-code-events.ndjson
+
+Installation merges into your existing settings: hooks you wrote yourself, and
+settings keys unrelated to hooks, are left alone. A timestamped backup is
+written first. By default only session-level events are installed; PreToolUse
+and PostToolUse are opt-in through --events.
+
+This is the Claude-Code-specific spelling of 'it2 plugin agent-hook', which
+installs the same handler for other agents too.
 
 Plugin Information:
   Source: %s
   Path: %s
   SHA256: %s
-
-Installation:
-  --install           Install hooks to Claude Code settings
-  --scope string      Installation scope: project (default), global, or local
 
 Examples:
   # Install to project settings (.claude/settings.json)
@@ -45,8 +51,11 @@ Examples:
   # Install to global settings (~/.claude/settings.json)
   it2 plugin claude-code-hook --install --scope global
 
-  # Install to local settings (.claude/settings.local.json)
-  it2 plugin claude-code-hook --install --scope local
+  # See what would change without writing
+  it2 plugin claude-code-hook --install --dry-run
+
+  # Opt into per-tool events for Bash only
+  it2 plugin claude-code-hook --install --events PreToolUse --matcher Bash
 
   # Run the plugin directly (advanced)
   it2 plugin claude-code-hook -- <session-id>`,
@@ -55,121 +64,35 @@ Examples:
 			meta.SHA256,
 		),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if install {
-				return installClaudeCodeHooks(scope)
+			if !install {
+				return runPlugin(cmd.Context(), meta, args)
 			}
-			return runPlugin(cmd.Context(), meta, args)
+
+			agent, ok := agenthooks.Lookup("claude-code")
+			if !ok {
+				return fmt.Errorf("claude-code hook definitions missing")
+			}
+			result, err := agenthooks.Install(agenthooks.InstallOptions{
+				Agent:   agent,
+				Scope:   scope,
+				Events:  events,
+				Matcher: matcher,
+				Command: hookCommand,
+				DryRun:  dryRun,
+			})
+			if err != nil {
+				return err
+			}
+			printInstallResult(result, agent, dryRun)
+			return nil
 		},
 	}
 
 	cmd.Flags().BoolVar(&install, "install", false, "Install Claude Code hooks")
-	cmd.Flags().StringVar(&scope, "scope", "project", "Installation scope (project, global, local)")
+	cmd.Flags().StringVar(&scope, "scope", "", "Installation scope (project, local, global; default project)")
+	cmd.Flags().StringSliceVar(&events, "events", nil, "Events to install (default: session events only)")
+	cmd.Flags().StringVar(&matcher, "matcher", "", "Tool matcher for per-tool events (default: all tools)")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Report what would change without writing")
 
 	return cmd
-}
-
-func installClaudeCodeHooks(scope string) error {
-	// Determine settings file path
-	var settingsFile string
-	switch scope {
-	case "global":
-		settingsFile = filepath.Join(os.Getenv("HOME"), ".claude", "settings.json")
-	case "local":
-		settingsFile = ".claude/settings.local.json"
-	case "project":
-		settingsFile = ".claude/settings.json"
-	default:
-		return fmt.Errorf("invalid scope: %s (must be project, global, or local)", scope)
-	}
-
-	fmt.Printf("Installing Claude Code hooks to %s settings: %s\n", scope, settingsFile)
-
-	// Create settings file if it doesn't exist
-	if _, err := os.Stat(settingsFile); os.IsNotExist(err) {
-		dir := filepath.Dir(settingsFile)
-		if err := os.MkdirAll(dir, 0700); err != nil {
-			return fmt.Errorf("failed to create directory %s: %w", dir, err)
-		}
-		if err := os.WriteFile(settingsFile, []byte("{}"), 0600); err != nil {
-			return fmt.Errorf("failed to create settings file: %w", err)
-		}
-	}
-
-	// Backup existing settings
-	backupFile := fmt.Sprintf("%s.backup-%s", settingsFile, time.Now().Format("20060102-150405"))
-	input, err := os.ReadFile(settingsFile)
-	if err != nil {
-		return fmt.Errorf("failed to read settings file: %w", err)
-	}
-	if err := os.WriteFile(backupFile, input, 0644); err != nil {
-		return fmt.Errorf("failed to create backup: %w", err)
-	}
-
-	// Parse existing settings
-	var settings map[string]interface{}
-	if err := json.Unmarshal(input, &settings); err != nil {
-		return fmt.Errorf("failed to parse settings file: %w", err)
-	}
-
-	// Hook command that logs to session artifact directory
-	hookCmd := "it2-claude-code-hook"
-
-	// All available hook types in Claude Code
-	hookTypes := []string{
-		"PreToolUse",
-		"PostToolUse",
-		"Notification",
-		"UserPromptSubmit",
-		"Stop",
-		"SubagentStop",
-		"PreCompact",
-		"SessionStart",
-		"SessionEnd",
-	}
-
-	// Build the hooks configuration
-	hooks := make(map[string]interface{})
-	for _, hookType := range hookTypes {
-		hooks[hookType] = []map[string]interface{}{
-			{
-				"hooks": []map[string]interface{}{
-					{
-						"type":    "command",
-						"command": hookCmd,
-					},
-				},
-			},
-		}
-	}
-
-	// Add hooks to settings
-	settings["hooks"] = hooks
-
-	// Write updated settings
-	output, err := json.MarshalIndent(settings, "", "  ")
-	if err != nil {
-		return fmt.Errorf("failed to marshal settings: %w", err)
-	}
-	if err := os.WriteFile(settingsFile, output, 0644); err != nil {
-		return fmt.Errorf("failed to write settings file: %w", err)
-	}
-
-	// Success message
-	fmt.Println("Successfully installed Claude Code hooks to", settingsFile)
-	fmt.Println()
-	fmt.Println("Hook types installed:")
-	for _, hookType := range hookTypes {
-		fmt.Println("  -", hookType)
-	}
-	fmt.Println()
-	fmt.Println("Events will be logged to: ~/.it2/sessions/$ITERM_SESSION_ID/claude-code-events.ndjson")
-	fmt.Println()
-	fmt.Println("To view events for current session:")
-	fmt.Println("  tail -f ~/.it2/sessions/$(it2 session current)/claude-code-events.ndjson")
-	fmt.Println()
-	fmt.Println("To view events with it2 artifacts command:")
-	fmt.Println("  it2 session artifacts directory")
-	fmt.Println("  ls -la $(it2 session artifacts directory)")
-
-	return nil
 }
