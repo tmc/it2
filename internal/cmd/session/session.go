@@ -314,6 +314,10 @@ func NewCommand() *cobra.Command {
 	aliasCmd.GroupID = "management"
 	cmd.AddCommand(aliasCmd)
 
+	findCmd := newFindCommand()
+	findCmd.GroupID = "management"
+	cmd.AddCommand(findCmd)
+
 	markStaleCmd := newMarkStaleCommand()
 	markStaleCmd.GroupID = "management"
 	cmd.AddCommand(markStaleCmd)

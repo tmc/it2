@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/tmc/it2/internal/cmdcore"
@@ -61,6 +62,12 @@ func newListCommand() *cobra.Command {
 			# Include buried sessions when needed
 			$ it2 session list --include-buried
 
+			# Show a session variable alongside each session
+			$ it2 session list --vars user.agent_session
+
+			# Show every session variable
+			$ it2 session list --vars=
+
 			# Count total sessions
 			$ it2 session list -q | wc -l
 		`),
@@ -81,6 +88,17 @@ func newListCommand() *cobra.Command {
 
 			// Include buried flag
 			includeBuried, _ := cmd.Flags().GetBool("include-buried")
+
+			// Session variables to show alongside each session.
+			// --vars= with no names means every variable.
+			rawVars, _ := cmd.Flags().GetStringSlice("vars")
+			withVars := cmd.Flags().Changed("vars")
+			var vars []string
+			for _, name := range rawVars {
+				if name = strings.TrimSpace(name); name != "" {
+					vars = append(vars, name)
+				}
+			}
 
 			// Print scope notice if IT2_SCOPE is set or --scope flag is used
 			scopeFlag, _ := cmd.Flags().GetString("scope")
@@ -161,6 +179,8 @@ func newListCommand() *cobra.Command {
 				PluginPattern: pluginPattern,
 				SkipPlugins:   skipPlugins,
 				IncludeBuried: includeBuried,
+				Vars:          vars,
+				WithVars:      withVars,
 			})
 		},
 	}
@@ -198,6 +218,10 @@ func newListCommand() *cobra.Command {
 
 	// Add include-buried flag
 	cmd.Flags().Bool("include-buried", false, "Include buried sessions")
+
+	// Show session variables inline. This costs one API call per session, so
+	// name the variables you want; --vars= with no names fetches them all.
+	cmd.Flags().StringSlice("vars", nil, "Show these session variables (comma-separated; use --vars= for all)")
 
 	// Add no-hyperlinks flag (hidden)
 	cmd.Flags().Bool("no-hyperlinks", false, "Disable OSC 8 terminal hyperlinks in output")

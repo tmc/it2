@@ -11,6 +11,7 @@ import (
 	"github.com/tmc/it2/internal/formatting"
 	"github.com/tmc/it2/internal/plugins"
 	"github.com/tmc/it2/internal/scope"
+	"github.com/tmc/it2/internal/sessionvars"
 	pb "github.com/tmc/it2/proto"
 )
 
@@ -31,6 +32,11 @@ type SharedListOptions struct {
 	PluginPattern *regexp.Regexp
 	SkipPlugins   bool
 	IncludeBuried bool
+
+	// Vars names session variables to fetch and show alongside each session.
+	// An empty name list with WithVars set fetches every variable.
+	Vars     []string
+	WithVars bool
 }
 
 // SharedListOperations provides shared listing functionality for both flat and hierarchical commands
@@ -101,6 +107,25 @@ func (s *SharedListOperations) ListSessions(opts SharedListOptions) error {
 			}
 		}
 		filteredSessions = append(filteredSessions, session)
+	}
+
+	// Attach session variables, which ride the plugin-data channel so they
+	// appear as columns in tables and as fields in JSON without a second
+	// output path.
+	if opts.WithVars {
+		ids := make([]string, len(filteredSessions))
+		for i, session := range filteredSessions {
+			ids[i] = session.SessionID
+		}
+		values := sessionvars.Fetch(s.ctx, s.client, ids, opts.Vars, sessionvars.DefaultConcurrency)
+		for _, session := range filteredSessions {
+			for name, value := range values[session.SessionID] {
+				if session.PluginData == nil {
+					session.PluginData = map[string]interface{}{}
+				}
+				session.PluginData[name] = value
+			}
+		}
 	}
 
 	// Apply plugin enrichment - only if enabled and columns require it
