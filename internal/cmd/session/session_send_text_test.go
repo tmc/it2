@@ -254,7 +254,7 @@ func TestAnalyzeTextDelivery(t *testing.T) {
 		want     string
 	}{
 		{
-			name: "text not delivered",
+			name: "no screen change",
 			before: &pb.GetBufferResponse{
 				Contents: []*pb.LineContents{
 					{Text: strPtr("prompt $ ")},
@@ -266,7 +266,7 @@ func TestAnalyzeTextDelivery(t *testing.T) {
 				},
 			},
 			sentText: "echo hello",
-			want:     "none-sent",
+			want:     "unconfirmed",
 		},
 		{
 			name: "simple delivery without wrapping",
@@ -676,5 +676,84 @@ func TestParseSendTextInputFromStdin(t *testing.T) {
 	}
 	if input.text != "\r" {
 		t.Errorf("text = %q, want \\r", input.text)
+	}
+}
+
+func TestDetectTailRender(t *testing.T) {
+	// A composer that shows only the end of a long message, as pi does.
+	longMessage := strings.Join([]string{
+		"<collab-msg src=\"B3CC5FF6\">",
+		"Please review the delivery detection change on the branch.",
+		"It should recognize tail rendering.",
+		"Reply when you have finished the review.",
+		"</collab-msg>",
+	}, "\n")
+
+	tests := []struct {
+		name     string
+		before   string
+		after    string
+		sentText string
+		want     bool
+	}{
+		{
+			name:     "tail line rendered",
+			before:   "› \n  ready",
+			after:    "› …\n  Reply when you have finished the review.\n  </collab-msg>",
+			sentText: longMessage,
+			want:     true,
+		},
+		{
+			name:     "nothing rendered",
+			before:   "› \n  ready",
+			after:    "› \n  ready\n  thinking…",
+			sentText: longMessage,
+			want:     false,
+		},
+		{
+			name:     "tail already on screen before send",
+			before:   "› </collab-msg>",
+			after:    "› </collab-msg>\n  working",
+			sentText: longMessage,
+			want:     false,
+		},
+		{
+			name:     "short tail is not distinctive enough",
+			before:   "$ ",
+			after:    "$ ok",
+			sentText: "a very long command that got truncated\nok",
+			want:     false,
+		},
+		{
+			name:     "single line tail suffix rendered after truncation",
+			before:   "› ",
+			after:    "› …tion change and report back when the review is complete",
+			sentText: "please look at the delivery detection change and report back when the review is complete",
+			want:     true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := detectTailRender(tt.before, tt.after, tt.sentText); got != tt.want {
+				t.Errorf("detectTailRender() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestAnalyzeTextDeliveryTailRender(t *testing.T) {
+	sent := "line one of a long message\nline two of a long message\nfinal line that the composer shows"
+
+	before := &pb.GetBufferResponse{Contents: []*pb.LineContents{
+		{Text: strPtr("› ")},
+	}}
+	after := &pb.GetBufferResponse{Contents: []*pb.LineContents{
+		{Text: strPtr("› …")},
+		{Text: strPtr("final line that the composer shows")},
+	}}
+
+	if got := analyzeTextDelivery(before, after, sent, "sid"); got != "tui-tail" {
+		t.Errorf("analyzeTextDelivery() = %q, want tui-tail", got)
 	}
 }

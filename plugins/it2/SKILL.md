@@ -79,5 +79,7 @@ while true; do it2 session get-screen "$SID"; sleep 5; done
 ## When Things Fail
 
 - **Session not found**: Re-run `it2 session list` - sessions close, IDs change
-- **Send-text not delivered**: Session is at modal/vim/busy - check screen first
+- **Send-text delivery unconfirmed (exit 3)**: it2 could not see the text on screen.
+  It may still have arrived - some agent composers render only the tail or collapse
+  a paste. Check the screen with get-screen before resending.
 - **Split fails**: Terminal too small - check grid_size, need ~80x24 minimum per pane

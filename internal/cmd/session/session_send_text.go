@@ -203,6 +203,22 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 				ExitCode:  0,
 				Delivered: true,
 			}
+		case "tui-tail":
+			// Composers like pi render only the end of a long message.
+			if opts.terminator != "" {
+				if opts.delayBeforeTerminator > 0 {
+					time.Sleep(opts.delayBeforeTerminator)
+				}
+				if err := c.SendText(ctx, sessionID, opts.terminator); err != nil {
+					return fmt.Errorf("failed to send terminator: %w", err)
+				}
+			}
+			lastResult = DeliveryResult{
+				Status:    "success",
+				Message:   "Text delivered (TUI rendered only the tail)",
+				ExitCode:  0,
+				Delivered: true,
+			}
 		case "partial":
 			message := "Text partially delivered (some characters may be missing); use 'it2 session get-screen' to check session state"
 			if opts.terminator != "" {
@@ -214,13 +230,13 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 				ExitCode:  2,
 				Delivered: true,
 			}
-		case "none-sent":
-			message := "Text not delivered (session may be at modal, busy, or unresponsive)"
+		case "unconfirmed":
+			message := "Could not confirm delivery; the text may have arrived (the session may be at a modal, busy, or rendering the text in a way it2 does not recognize) - use 'it2 session get-screen' to check before resending"
 			if opts.terminator != "" {
 				message += "; line terminator not sent"
 			}
 			lastResult = DeliveryResult{
-				Status:    "none-sent",
+				Status:    "unconfirmed",
 				Message:   message,
 				ExitCode:  3,
 				Delivered: false,
@@ -254,7 +270,7 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 			break
 		}
 
-		// Only retry on specific exit codes (2=partial, 3=none-sent)
+		// Only retry on specific exit codes (2=partial, 3=unconfirmed)
 		if lastResult.ExitCode == 1 || attempt == opts.maxRetries {
 			break
 		}
@@ -319,9 +335,9 @@ func analyzeTextDelivery(before, after *pb.GetBufferResponse, sentText, sessionI
 		return tuiResult
 	}
 
-	// If screen contents are identical, nothing was delivered
+	// If screen contents are identical, there is nothing to confirm against.
 	if beforeStr == afterStr {
-		return "none-sent"
+		return "unconfirmed"
 	}
 
 	// Calculate the delta (what changed)
@@ -350,6 +366,16 @@ func analyzeTextDelivery(before, after *pb.GetBufferResponse, sentText, sessionI
 			fmt.Fprintf(os.Stderr, "  Normalized match: true\n")
 		}
 		return "success"
+	}
+
+	// Level 2.5: Tail rendering. Some agent composers (pi, for example) show
+	// only the end of a long message, so no earlier level can match. The tail
+	// is the last thing typed, so seeing it means the whole message arrived.
+	if detectTailRender(beforeStr, afterStr, cleanSentText) {
+		if debugDelivery {
+			fmt.Fprintf(os.Stderr, "  Tail render: true\n")
+		}
+		return "tui-tail"
 	}
 
 	// Level 3: Line-by-line match for multi-line text
@@ -406,8 +432,8 @@ func analyzeTextDelivery(before, after *pb.GetBufferResponse, sentText, sessionI
 		}
 	}
 
-	// Screen changed but sent text not confirmed
-	return "none-sent"
+	// Screen changed but the sent text was not recognized in it.
+	return "unconfirmed"
 }
 
 // normalizeWhitespace normalizes whitespace for comparison
@@ -620,6 +646,64 @@ func detectTUIPasteCollapse(beforeStr, afterStr, sentText string) string {
 	return ""
 }
 
+// tailRenderMinChars is how much of the end of the sent text must appear on
+// screen for a tail render to count. Short tails match by accident.
+const tailRenderMinChars = 16
+
+// detectTailRender reports whether the end of sentText appeared on screen.
+//
+// Agent composers such as pi render only the tail of a long message: earlier
+// lines scroll out of the composer, so neither an exact match nor a
+// line-by-line match finds enough of the text. Because the tail is typed last,
+// its arrival means everything before it arrived too.
+//
+// The tail must be new — text already on screen before the send proves
+// nothing — and long enough not to match by chance.
+func detectTailRender(beforeStr, afterStr, sentText string) bool {
+	for _, tail := range tailCandidates(sentText) {
+		if len(tail) < tailRenderMinChars {
+			continue
+		}
+		if strings.Contains(afterStr, tail) && !strings.Contains(beforeStr, tail) {
+			return true
+		}
+		normTail := normalizeWhitespace(tail)
+		if len(normTail) < tailRenderMinChars {
+			continue
+		}
+		if strings.Contains(normalizeWhitespace(afterStr), normTail) &&
+			!strings.Contains(normalizeWhitespace(beforeStr), normTail) {
+			return true
+		}
+	}
+	return false
+}
+
+// tailCandidates returns the endings of sentText worth looking for, longest
+// first: the last non-empty line, and a fixed-length suffix for composers that
+// wrap or truncate mid-line.
+func tailCandidates(sentText string) []string {
+	var candidates []string
+
+	lines := strings.Split(sentText, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if line := strings.TrimSpace(lines[i]); line != "" {
+			candidates = append(candidates, line)
+			break
+		}
+	}
+
+	// Composers cut the message at whatever width and height they have, so try
+	// several suffix lengths, longest first.
+	runes := []rune(strings.TrimSpace(sentText))
+	for _, n := range []int{64, 48, 32, 24} {
+		if len(runes) > n {
+			candidates = append(candidates, string(runes[len(runes)-n:]))
+		}
+	}
+	return candidates
+}
+
 // countOccurrences counts non-overlapping occurrences of substr in s
 func countOccurrences(s, substr string) int {
 	return strings.Count(s, substr)
@@ -671,7 +755,9 @@ Exit Codes:
   0 - Success (text delivered and confirmed)
   1 - Error (connection failure, invalid arguments, self-send without --allow-self)
   2 - Partial delivery (some text delivered, retryable with --retry)
-  3 - No delivery (session busy/modal, retryable with --retry)
+  3 - Delivery not confirmed (the text may still have arrived; session may be
+      busy, at a modal, or rendering the text unrecognizably; retryable with
+      --retry, but check the screen first so you do not send it twice)
   4 - Not safe to send (modal detected, or an identity pre-condition failed)
 
 Troubleshooting:

@@ -319,7 +319,8 @@ IT2_DEBUG_DELIVERY=1 it2 session send-text SESSION_ID "test"
 it2 session send-text SESSION_ID --skip-confirm "command"
 ```
 
-Exit codes: 0=success, 1=error, 2=partial (retry), 3=busy (retry), 4=modal
+Exit codes: 0=success, 1=error, 2=partial (retry), 3=delivery unconfirmed (check the
+screen before resending; the text may have arrived), 4=modal
 
 ## Shell Integration Setup
 
