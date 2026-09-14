@@ -144,6 +144,10 @@ func newVersionCommand() *cobra.Command {
 			}
 			defer c.Close()
 
+			// The protocol version comes from the handshake, so it is known
+			// even when iTerm2 exposes no version variables at all.
+			protocol := c.ProtocolVersion()
+
 			// Try to get version information through available variables first
 			versionInfo := map[string]interface{}{}
 
@@ -173,16 +177,19 @@ func newVersionCommand() *cobra.Command {
 			// Format output
 			switch format {
 			case "json":
+				versionInfo["protocol_version"] = protocol.String()
 				output, _ := json.MarshalIndent(versionInfo, "", "  ")
 				fmt.Println(string(output))
 			default:
 				if len(versionInfo) == 0 {
-					fmt.Println("iTerm2 application information not available")
+					fmt.Printf("iTerm2 API protocol: %s\n", protocol)
+					fmt.Println("Other iTerm2 application information is not available")
 					return nil
 				}
 
 				fmt.Println("iTerm2 Application Information:")
 				fmt.Println("==============================")
+				fmt.Printf("API protocol:   %s\n", protocol)
 
 				// Show available information
 				if v, ok := versionInfo["version"]; ok {

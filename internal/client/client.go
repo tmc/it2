@@ -34,6 +34,9 @@ type Client struct {
 	writeMu        sync.Mutex // protects concurrent websocket writes
 	pending        map[int64]chan *pb.ServerOriginatedMessage
 	debug          bool
+
+	// protocolVersion is learned from the handshake response; see protocol.go.
+	protocolVersion ProtocolVersion
 }
 
 func New(wsURL string) *Client {
@@ -152,10 +155,11 @@ func (c *Client) Connect(ctx context.Context) error {
 	}
 
 	c.conn = conn
+	c.noteHandshake(resp)
 	go c.readMessages()
 
 	if c.debug {
-		fmt.Fprintf(os.Stderr, "Connected via TCP: %s\n", c.url)
+		fmt.Fprintf(os.Stderr, "Connected via TCP: %s (protocol %s)\n", c.url, c.ProtocolVersion())
 	}
 
 	return nil
@@ -182,10 +186,11 @@ func (c *Client) connectUnixSocket(ctx context.Context, socketPath string) error
 	}
 
 	c.conn = conn
+	c.noteHandshake(resp)
 	go c.readMessages()
 
 	if c.debug {
-		fmt.Fprintf(os.Stderr, "Connected via Unix socket: %s\n", socketPath)
+		fmt.Fprintf(os.Stderr, "Connected via Unix socket: %s (protocol %s)\n", socketPath, c.ProtocolVersion())
 	}
 
 	return nil
