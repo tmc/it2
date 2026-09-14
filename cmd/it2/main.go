@@ -625,6 +625,9 @@ func init() {
 	rootCmd.AddCommand(shortcuts.NewGetScreenCommand())
 	rootCmd.AddCommand(shortcuts.NewGetBufferCommand())
 	rootCmd.AddCommand(shortcuts.NewSplitCommand())
+	jumpCmd := session.NewJumpCommand()
+	jumpCmd.GroupID = "shortcuts"
+	rootCmd.AddCommand(jumpCmd)
 
 	// Add organized command groups
 	rootCmd.AddCommand(app.NewCommand())

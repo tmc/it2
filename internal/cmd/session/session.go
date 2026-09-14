@@ -75,6 +75,10 @@ func NewCommand() *cobra.Command {
 	focusCmd.GroupID = "management"
 	cmd.AddCommand(focusCmd)
 
+	jumpCmd := NewJumpCommand()
+	jumpCmd.GroupID = "management"
+	cmd.AddCommand(jumpCmd)
+
 	// Keep activate as hidden alias for backwards compatibility
 	activateCmd := newActivateCommand()
 	activateCmd.Hidden = true
