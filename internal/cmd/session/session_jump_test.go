@@ -184,6 +184,15 @@ func TestJumpSessionIDs(t *testing.T) {
 		{"a word is not an id", "it2", nil},
 		{"a hex-looking word that names nothing", "beef", nil},
 		{"empty", "", nil},
+		{"quoted", `"AD29C291"`, []string{ids[2]}},
+		{"punctuated", "AD29C291:", []string{ids[2]}},
+		{"parenthesized", "(ad29c291),", []string{ids[2]}},
+		{"a word in front of it", "session AD29C291", []string{ids[2]}},
+		{"hex on both sides of debris is not an id", "AD29/C291", nil},
+		{"inside a sentence the floor is six", "pane D304 is stuck", nil},
+		{"six is enough inside a sentence", "pane D3041B is stuck", []string{ids[0]}},
+		{"prose that names nothing", "the deadbeef cafe is closed", nil},
+		{"one id reported once", "AD29C291 AD29C291-17CE", []string{ids[2]}},
 	}
 	for _, tt := range tests {
 		got := jumpSessionIDs(ids, tt.query)

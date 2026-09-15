@@ -192,29 +192,58 @@ func clipboardText() (string, error) {
 // jumpSessionIDs returns the live session ids the query names, whether written
 // in full or as the leading characters people actually type.
 //
-// It returns nothing unless the query looks like an id: hex digits and dashes,
-// at least four of them, matching the front of a real id. Four is the floor the
-// rest of the CLI uses for prefix matching, and it keeps a word like "it2" from
-// being read as an id.
+// Ids are rarely copied alone. They come quoted, punctuated, or with a word in
+// front of them, so each word of the query is considered, stripped of whatever
+// wraps it. A word counts only when it is hex digits and dashes matching the
+// front of a real id: a query that names a live pane is about that pane, however
+// it was written.
+//
+// A lone word needs four such characters, the floor the rest of the CLI uses for
+// prefix matching, which also keeps a word like "it2" from being read as an id.
+// Inside a longer query the floor is six, because a short hex word there is more
+// often a coincidence than an id.
 func jumpSessionIDs(ids []string, query string) []string {
-	query = strings.ToUpper(sessionid.Normalize(strings.TrimSpace(query)))
-	if len(query) < 4 {
-		return nil
-	}
-	for _, r := range query {
-		switch {
-		case r >= '0' && r <= '9', r >= 'A' && r <= 'F', r == '-':
-		default:
-			return nil
-		}
+	words := strings.Fields(query)
+	least := 4
+	if len(words) > 1 {
+		least = 6
 	}
 	var matched []string
-	for _, id := range ids {
-		if strings.HasPrefix(strings.ToUpper(id), query) {
+	seen := make(map[string]bool)
+	for _, word := range words {
+		word = idWord(word)
+		if len(word) < least {
+			continue
+		}
+		for _, id := range ids {
+			if !strings.HasPrefix(strings.ToUpper(id), word) || seen[id] {
+				continue
+			}
+			seen[id] = true
 			matched = append(matched, id)
 		}
 	}
 	return matched
+}
+
+// idWord returns word uppercased and stripped of anything an id cannot contain,
+// so that "(df6906f6)," and `"DF6906F6"` both read as the id they carry. The
+// trailing debris goes first, because the environment form w6t12p3:UUID keeps
+// its id after a colon and dropping a trailing one would take the id with it. A
+// word with hex on both sides of the debris, such as "ab/cd", is not an id and
+// comes back empty.
+func idWord(word string) string {
+	isIDChar := func(r rune) bool {
+		return r >= '0' && r <= '9' || r >= 'A' && r <= 'F' || r == '-'
+	}
+	notIDChar := func(r rune) bool { return !isIDChar(r) }
+
+	word = strings.ToUpper(strings.TrimRightFunc(word, notIDChar))
+	word = strings.TrimLeftFunc(sessionid.Normalize(word), notIDChar)
+	if strings.IndexFunc(word, notIDChar) >= 0 {
+		return ""
+	}
+	return word
 }
 
 // customBadge returns the badge only when somebody chose it. The stock profile
