@@ -183,6 +183,20 @@ func (f *Formatter) FormatBufferWithColors(resp *pb.GetBufferResponse) error {
 	return nil
 }
 
+// rgbComponents returns the 8-bit components of an RGBColor. iTerm2 reports
+// each component in the range 0-255; values above that are clamped rather than
+// rescaled, since no iTerm2 build is known to send a wider range.
+func rgbComponents(c *pb.RGBColor) (r, g, b uint32) {
+	return clamp8(c.GetRed()), clamp8(c.GetGreen()), clamp8(c.GetBlue())
+}
+
+func clamp8(v uint32) uint32 {
+	if v > 255 {
+		return 255
+	}
+	return v
+}
+
 // styleToANSI converts iTerm2 CellStyle to ANSI escape codes.
 func styleToANSI(style *pb.CellStyle) string {
 	if style == nil {
@@ -208,10 +222,8 @@ func styleToANSI(style *pb.CellStyle) string {
 	case *pb.CellStyle_FgRgb:
 		if fg.FgRgb != nil {
 			// 24-bit true color
-			codes = append(codes, fmt.Sprintf("38;2;%d;%d;%d",
-				fg.FgRgb.GetRed()>>8,
-				fg.FgRgb.GetGreen()>>8,
-				fg.FgRgb.GetBlue()>>8))
+			r, g, b := rgbComponents(fg.FgRgb)
+			codes = append(codes, fmt.Sprintf("38;2;%d;%d;%d", r, g, b))
 		}
 	}
 
@@ -232,10 +244,8 @@ func styleToANSI(style *pb.CellStyle) string {
 	case *pb.CellStyle_BgRgb:
 		if bg.BgRgb != nil {
 			// 24-bit true color
-			codes = append(codes, fmt.Sprintf("48;2;%d;%d;%d",
-				bg.BgRgb.GetRed()>>8,
-				bg.BgRgb.GetGreen()>>8,
-				bg.BgRgb.GetBlue()>>8))
+			r, g, b := rgbComponents(bg.BgRgb)
+			codes = append(codes, fmt.Sprintf("48;2;%d;%d;%d", r, g, b))
 		}
 	}
 
