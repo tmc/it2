@@ -1,11 +1,14 @@
 package session
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/tmc/it2/internal/client"
 	"github.com/tmc/it2/internal/cmdutil"
 	"github.com/tmc/it2/internal/completion"
 	"github.com/tmc/it2/internal/formatting"
@@ -16,9 +19,17 @@ import (
 
 func newGetScreenCommand() *cobra.Command {
 	template := cmdutil.CommandTemplate{
-		Use:   "get-screen [<session-id>]",
+		Use:   "get-screen [<session-id>[,<session-id>...]]",
 		Short: "Get current screen contents of a session",
 		Long: `Get the current visible screen contents of a session without scrollback history.
+
+Use --format json or yaml for capture objects containing session_id, rows,
+cols, cursor, captured_at, revision, and lines with text and soft_wrap flags.
+A single session returns an object; comma-separated sessions return an array
+in the requested order. Revisions can be passed to send-text --if-screen.
+Geometry comes from one session listing, timestamped as geometry_captured_at;
+cursor y retains iTerm2's absolute buffer row numbering. Missing geometry is null.
+Structured capture uses unstyled screen data; --color and --escaped apply to text.
 
 If no session-id is provided, uses $ITERM_SESSION_ID environment variable.
 
@@ -59,6 +70,13 @@ Examples:
 			var sessionID string
 			if len(args) > 0 {
 				sessionID = args[0]
+			}
+			format := sc.GetFlags().Format
+			if format == "json" || format == "yaml" {
+				return getStructuredScreens(sc, sessionID)
+			}
+			if strings.Contains(sessionID, ",") {
+				return fmt.Errorf("batch capture requires --format json or yaml")
 			}
 			// Resolve session ID with environment fallback and prefix matching
 			ctx := sc.GetContext()
@@ -149,4 +167,45 @@ Examples:
 // NewGetScreenCommand returns the get-screen command.
 func NewGetScreenCommand() *cobra.Command {
 	return newGetScreenCommand()
+}
+
+func getStructuredScreens(sc *cmdutil.StandardCommand, raw string) error {
+	c := sc.GetClient()
+	ctx := sc.GetContext()
+	sessions, err := c.ListSessionsWithOptions(ctx, client.ListSessionsOptions{IncludeBuried: true})
+	if err != nil {
+		return fmt.Errorf("list capture sessions: %w", err)
+	}
+	geometryAt := time.Now().UTC()
+	cmd := sc.GetCommand()
+	allowSelf, _ := cmd.Flags().GetBool("allow-self")
+	waitStable, _ := cmd.Flags().GetBool("wait-stable")
+	poll, _ := cmd.Flags().GetDuration("poll-interval")
+	maxWait, _ := cmd.Flags().GetDuration("wait-stable-max-wait")
+	tolerance, _ := cmd.Flags().GetString("wait-stable-tolerance")
+	ids := strings.Split(raw, ",")
+	if len(ids) > 1 {
+		for _, id := range ids {
+			if strings.TrimSpace(id) == "" {
+				return fmt.Errorf("empty session id in batch")
+			}
+		}
+	}
+	captures, err := captureScreens(ctx, sessions, geometryAt, ids, sessionid.Normalize(os.Getenv("ITERM_SESSION_ID")), allowSelf, func(ctx context.Context, id string) (*pb.GetBufferResponse, error) {
+		fmt.Fprintf(os.Stderr, "[it2:get-screen src=%s dst=%s]\n", sessionid.Shorten(sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))), sessionid.Shorten(id))
+		if !waitStable {
+			return c.GetScreenContents(ctx, id)
+		}
+		opts := waitstable.FlagOptions{Enabled: true, Tolerance: tolerance, MaxWait: maxWait, Threshold: poll}
+		config := opts.ComputeConfig()
+		return waitForStableScreen(sc, id, config.ComputeTimeout(), poll, false, false)
+	})
+	if err != nil {
+		return err
+	}
+	formatter := formatting.New(sc.GetFlags().Format)
+	if len(captures) == 1 {
+		return formatter.FormatGeneric(captures[0])
+	}
+	return formatter.FormatGeneric(captures)
 }
