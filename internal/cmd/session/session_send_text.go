@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,6 +38,7 @@ type DeliveryResult struct {
 	Seen      bool                   `json:"seen"`
 	Submitted bool                   `json:"submitted"`
 	Composer  *sessionstate.Composer `json:"composer"`
+	Revision  string                 `json:"revision"`
 }
 
 // TemplateData represents the data available in send-text templates
@@ -93,6 +95,8 @@ func (e *preconditionError) Error() string {
 }
 
 type confirmationOptions struct {
+	expectedComposer      *string
+	expectedRevision      string
 	submit                string
 	confirmationTimeout   time.Duration
 	terminator            string
@@ -111,6 +115,8 @@ type sendTextInput struct {
 }
 
 type sendTextSettings struct {
+	expectedComposer    *string
+	expectedRevision    string
 	submit              string
 	confirmationTimeout time.Duration
 	template            string
@@ -145,8 +151,12 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 		return err
 	}
 
+	return reportDeliveryResult(lastResult, opts.format)
+}
+
+func reportDeliveryResult(lastResult DeliveryResult, format string) error {
 	// Output result based on format
-	if opts.format == "json" {
+	if format == "json" {
 		jsonBytes, err := json.Marshal(lastResult)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error formatting JSON: %v\n", err)
@@ -619,7 +629,14 @@ Confirmation polls until --confirmation-timeout (default 2s). --retry adds
 confirmation windows, never another copy of the text. --submit=if-seen
 (default) withholds the terminator unless delivery is confirmed;
 --submit=always sends it even when confirmation fails. JSON includes typed,
-seen, submitted, and composer (null when the latest screen is unrecognized).
+seen, submitted, revision (the screen checked before typing), and composer (null when the latest screen is unrecognized).
+
+--expect-composer compares the current draft, including an empty draft.
+--if-screen compares a SHA-256 screen revision. Both checks and typing run
+inside an iTerm2 transaction. With confirmation enabled, submission uses a
+second transaction to check the latest observed screen before Enter. With
+--skip-confirm, text and terminator are sent together in one transaction.
+A mismatch sends no input at that stage and exits 4.
 
 Exit Codes:
   0 - Success (text delivered and confirmed)
@@ -742,6 +759,8 @@ If you see "⚠ Text partially delivered" warnings:
 	cmd.Flags().Bool("verbose", false, "Print pre-condition status messages")
 	cmd.Flags().Bool("skip-confirm", false, "Skip text delivery confirmation (confirmation is enabled by default)")
 	cmd.Flags().Int("retry", 0, "Number of additional confirmation windows; never retypes text")
+	cmd.Flags().String("expect-composer", "", "Type only if the current composer equals this text (including empty)")
+	cmd.Flags().String("if-screen", "", "Type only if the current screen revision equals this SHA-256 digest")
 	cmd.Flags().String("submit", "if-seen", "Submit policy: if-seen or always")
 	cmd.Flags().Duration("confirmation-timeout", 2*time.Second, "Time to poll for text in each confirmation window")
 	cmd.Flags().Duration("retry-delay", 1*time.Second, "Delay between retry attempts")
@@ -814,6 +833,8 @@ func runSendText(cmd *cobra.Command, args []string) error {
 
 	allowSelf, _ := cmd.Flags().GetBool("allow-self")
 	opts := confirmationOptions{
+		expectedComposer:      settings.expectedComposer,
+		expectedRevision:      settings.expectedRevision,
 		submit:                settings.submit,
 		confirmationTimeout:   settings.confirmationTimeout,
 		terminator:            settings.terminator,
@@ -926,6 +947,19 @@ func parseSendTextInputFrom(cmd *cobra.Command, args []string, stdin io.Reader) 
 
 func gatherSendTextSettings(cmd *cobra.Command) (sendTextSettings, error) {
 	settings := sendTextSettings{}
+	if cmd.Flags().Changed("expect-composer") {
+		expected, _ := cmd.Flags().GetString("expect-composer")
+		settings.expectedComposer = &expected
+	}
+	settings.expectedRevision, _ = cmd.Flags().GetString("if-screen")
+	settings.expectedRevision = strings.ToLower(settings.expectedRevision)
+	if cmd.Flags().Changed("if-screen") {
+		data, err := hex.DecodeString(settings.expectedRevision)
+		if err != nil || len(data) != 32 {
+			return settings, fmt.Errorf("screen revision must be a 64-character sha256 hex digest")
+		}
+	}
+
 	settings.submit, _ = cmd.Flags().GetString("submit")
 	if settings.submit != "if-seen" && settings.submit != "always" {
 		return settings, fmt.Errorf("invalid submit policy %q", settings.submit)
@@ -1077,21 +1111,32 @@ func sendWithoutConfirmation(ctx context.Context, c *client.Client, sessionID, t
 		return fmt.Errorf("refusing to send text to the same session (src=%s dst=%s); use --allow-self to override", srcShort, dstShort)
 	}
 
-	if err := c.SendText(ctx, sessionID, text); err != nil {
-		return fmt.Errorf("failed to send text: %w", err)
+	var revision string
+	if opts.expectedComposer != nil || opts.expectedRevision != "" {
+		before, typed, err := conditionalSend(ctx, c, sessionID, text+opts.terminator, opts.expectedComposer, opts.expectedRevision)
+		if err != nil {
+			var mismatch *preconditionError
+			if errors.As(err, &mismatch) && err == mismatch {
+				return reportDeliveryResult(DeliveryResult{Status: "condition-failed", ExitCode: 4, Message: mismatch.message, Typed: typed, Revision: screenRevision(before)}, opts.format)
+			}
+			return err
+		}
+		revision = screenRevision(before)
+	} else {
+		if err := c.SendText(ctx, sessionID, text); err != nil {
+			return fmt.Errorf("send text: %w", err)
+		}
+		if opts.terminator != "" {
+			if err := deliveryPause(ctx, opts.delayBeforeTerminator); err != nil {
+				return err
+			}
+			if err := c.SendText(ctx, sessionID, opts.terminator); err != nil {
+				return fmt.Errorf("send terminator: %w", err)
+			}
+		}
 	}
-
-	if opts.terminator == "" {
-		return nil
+	if opts.format == "json" {
+		return json.NewEncoder(os.Stdout).Encode(DeliveryResult{Status: "typed", Typed: true, Submitted: opts.terminator != "", Revision: revision})
 	}
-
-	if opts.delayBeforeTerminator > 0 {
-		time.Sleep(opts.delayBeforeTerminator)
-	}
-
-	if err := c.SendText(ctx, sessionID, opts.terminator); err != nil {
-		return fmt.Errorf("failed to send line terminator: %w", err)
-	}
-
 	return nil
 }
