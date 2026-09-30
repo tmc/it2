@@ -33,9 +33,6 @@ var (
 	defaultUnsafeSysOps     = regexp.MustCompile(`(?i)(sudo\s|su\s|kill\s|killall\s|pkill\s|systemctl\s|service\s|mount\s|umount\s)`)
 	defaultUnsafeProcessOps = regexp.MustCompile(`(?i)(&$|nohup\s|screen\s|tmux\s|bg\s|fg\s|jobs\s)`)
 	defaultUnsafeDangerous  = regexp.MustCompile(`(?i)(rm\s+-rf|format\s|dd\s|mkfs\s)`)
-
-	// Safe directories pattern
-	defaultSafeDirsPattern = regexp.MustCompile(`(?i)(/tmp|/var/tmp|.*test.*|.*demo.*|.*example.*)`)
 )
 
 // IsSafeOperationWithPatterns analyzes content using compiled patterns to determine safety.
@@ -46,17 +43,23 @@ func IsSafeOperationWithPatterns(content string, compiled *CompiledPatterns) boo
 
 // AssessSafetyWithPatterns analyzes content and returns a safety assessment using compiled patterns.
 func AssessSafetyWithPatterns(content string, compiled *CompiledPatterns) SafetyLevel {
-	// Use agent-specific patterns if available
-	if compiled.UnsafeOpRegex != nil && compiled.UnsafeOpRegex.MatchString(content) {
+	command := safetyCommand(content)
+	if command == "" {
+		return SafetyLevelUnknown
+	}
+	if strings.ContainsAny(command, ";&|<>`$\\\n") {
 		return SafetyLevelUnsafe
 	}
-
-	if compiled.SafeOpRegex != nil && compiled.SafeOpRegex.MatchString(content) {
-		return SafetyLevelSafe
+	if compiled.UnsafeOpRegex != nil && compiled.UnsafeOpRegex.MatchString(command) {
+		return SafetyLevelUnsafe
 	}
-
-	// Fall back to default patterns
-	return AssessSafety(content)
+	// A profile's unanchored substring is not sufficient evidence of safety.
+	if compiled.SafeOpRegex != nil {
+		if loc := compiled.SafeOpRegex.FindStringIndex(command); loc != nil && loc[0] == 0 {
+			return AssessSafety(command)
+		}
+	}
+	return AssessSafety(command)
 }
 
 // IsSafeOperation analyzes content using default patterns to determine safety.
@@ -67,57 +70,20 @@ func IsSafeOperation(content string) bool {
 
 // AssessSafety analyzes content and returns a detailed safety assessment.
 func AssessSafety(content string) SafetyLevel {
-	// Check for explicitly dangerous operations first
-	if defaultUnsafeDangerous.MatchString(content) {
+	command := safetyCommand(content)
+	if command == "" {
+		return SafetyLevelUnknown
+	}
+	if strings.ContainsAny(command, ";&|<>`$\\\n") || isUnsafePattern(command) {
 		return SafetyLevelUnsafe
 	}
-
-	// Check for safe patterns
-	if isSafePattern(content) {
-		// Even with safe patterns, block dangerous operations
-		if defaultUnsafeDangerous.MatchString(content) {
-			return SafetyLevelUnsafe
-		}
-		return SafetyLevelSafe
-	}
-
-	// Check for unsafe patterns
-	if isUnsafePattern(content) {
+	if strings.Contains(command, "--output") || strings.Contains(command, "-exec") {
 		return SafetyLevelUnsafe
 	}
-
-	// Context-based safety: safe in test/tmp directories
-	if defaultSafeDirsPattern.MatchString(content) {
-		if !defaultUnsafeDangerous.MatchString(content) {
-			return SafetyLevelSafe
-		}
-	}
-
-	// Check for explicit safety indicators (--dry-run, etc.)
-	if defaultSafeDryRun.MatchString(content) {
+	if safeCommand.MatchString(command) {
 		return SafetyLevelSafe
 	}
-
 	return SafetyLevelUnknown
-}
-
-// isSafePattern checks if content matches any safe operation pattern.
-func isSafePattern(content string) bool {
-	patterns := []*regexp.Regexp{
-		defaultSafeFileOps,
-		defaultSafeGitOps,
-		defaultSafeProcessOps,
-		defaultSafeSysOps,
-		defaultSafePkgOps,
-		defaultSafeHelpOps,
-	}
-
-	for _, p := range patterns {
-		if p.MatchString(content) {
-			return true
-		}
-	}
-	return false
 }
 
 // isUnsafePattern checks if content matches any unsafe operation pattern.
@@ -250,32 +216,28 @@ func GenerateSafetyReport(content string) *SafetyReport {
 		report.Indicators = append(report.Indicators, "unsafe-sys-op")
 	}
 
-	// Determine final level
-	hasUnsafe := false
-	hasSafe := false
-	for _, ind := range report.Indicators {
-		if strings.HasPrefix(ind, "unsafe-") {
-			hasUnsafe = true
-		}
-		if strings.HasPrefix(ind, "safe-") || ind == "dry-run" || ind == "help-op" {
-			hasSafe = true
-		}
-	}
-
-	if hasUnsafe {
-		report.Level = SafetyLevelUnsafe
+	report.Level = AssessSafety(content)
+	switch report.Level {
+	case SafetyLevelUnsafe:
 		report.Reason = "unsafe operation patterns detected"
-	} else if hasSafe {
-		report.Level = SafetyLevelSafe
-		report.Reason = "safe operation patterns detected"
-	} else if defaultSafeDirsPattern.MatchString(analyzeContent) {
-		report.Level = SafetyLevelSafe
-		report.Reason = "operation in safe directory"
-		report.Indicators = append(report.Indicators, "safe-dir")
-	} else {
-		report.Level = SafetyLevelUnknown
+	case SafetyLevelSafe:
+		report.Reason = "recognized read-only command"
+	default:
 		report.Reason = "could not determine operation safety"
 	}
 
 	return report
+}
+
+var safeCommand = regexp.MustCompile(`^(?:(?:cat|head|tail|ls|grep|pwd|whoami|uname|uptime|df|du)(?:\s|$)|git\s+(?:status|log|diff|show|ls-files)(?:\s|$))`)
+
+func safetyCommand(content string) string {
+	if command := ExtractCommandContext(content); command != "" {
+		return command
+	}
+	content = strings.TrimSpace(content)
+	if strings.Contains(content, "\n") {
+		return ""
+	}
+	return content
 }

@@ -2,6 +2,7 @@ package session
 
 import (
 	"github.com/spf13/cobra"
+	_ "github.com/tmc/it2/internal/sessionstate/agents/codex"
 )
 
 // NewCommand creates the session command with all subcommands.

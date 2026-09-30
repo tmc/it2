@@ -61,8 +61,12 @@ type AgentInfo struct {
 
 // ModalInfo contains information about a detected modal.
 type ModalInfo struct {
-	Type          ModalType `json:"type"`
-	SafeToApprove bool      `json:"safe_to_approve"`
+	Type           ModalType `json:"type"`
+	SafeToApprove  bool      `json:"safe_to_approve"`
+	Question       string    `json:"question"`
+	Options        []string  `json:"options"`
+	SelectedOption *int      `json:"selected_option"`
+	PendingCommand string    `json:"pending_command"`
 }
 
 // DetectOptions configures state detection behavior.
@@ -126,7 +130,7 @@ func DetectStateFromContent(content, sessionID string, opts DetectOptions) *Sess
 
 	// Find the agent profile to use
 	var profile AgentProfile
-	if opts.AgentName != "" {
+	if opts.AgentName != "" && opts.AgentName != "auto" {
 		profile, _ = GetAgent(opts.AgentName)
 	} else {
 		profile = AutoDetectAgent(content)
@@ -189,12 +193,11 @@ func detectAgentInfo(profile AgentProfile, fullContent, recentContent string) *A
 	}
 
 	// Check for modals
+	recentContent = modalContent(recentContent)
 	modalType := DetectModalWithPatterns(recentContent, compiled)
 	if modalType != ModalNone {
-		info.Modal = &ModalInfo{
-			Type:          modalType,
-			SafeToApprove: IsSafeOperationWithPatterns(fullContent, compiled),
-		}
+		info.Modal = describeModal(recentContent, modalType)
+		info.Modal.SafeToApprove = IsSafeOperationWithPatterns(info.Modal.PendingCommand, compiled)
 	}
 
 	return info

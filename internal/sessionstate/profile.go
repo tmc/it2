@@ -5,6 +5,8 @@ package sessionstate
 
 import (
 	"regexp"
+	"sort"
+	"strings"
 	"sync"
 )
 
@@ -192,7 +194,31 @@ func ListAgents() []string {
 func AutoDetectAgent(content string) AgentProfile {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
-	for _, profile := range registry {
+	// Prefer the current prompt over generic work hints shared by agents.
+	lines := strings.Split(content, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		for _, prompt := range []struct{ glyph, name string }{{"›", "codex"}, {"❯", "claude"}} {
+			if line == prompt.glyph || strings.HasPrefix(line, prompt.glyph+" ") {
+				if profile := registry[prompt.name]; profile != nil {
+					return profile
+				}
+			}
+		}
+	}
+	if strings.Contains(content, "OpenAI Codex") {
+		if profile := registry["codex"]; profile != nil {
+			return profile
+		}
+	}
+	names := make([]string, 0, len(registry))
+	for name := range registry {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		profile := registry[name]
+
 		if profile.Detect(content) {
 			return profile
 		}

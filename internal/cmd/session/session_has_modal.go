@@ -13,6 +13,7 @@ import (
 
 	// Register agent profiles
 	_ "github.com/tmc/it2/internal/sessionstate/agents/claude"
+	_ "github.com/tmc/it2/internal/sessionstate/agents/codex"
 )
 
 func newHasModalCommand() *cobra.Command {
@@ -93,11 +94,16 @@ Examples:
 			format := sc.GetFlags().Format
 			if format == "json" || format == "yaml" {
 				result := struct {
-					HasModal      bool                   `json:"has_modal"`
-					ModalType     sessionstate.ModalType `json:"modal_type"`
-					SafeToApprove bool                   `json:"safe_to_approve"`
+					HasModal       bool                   `json:"has_modal"`
+					ModalType      sessionstate.ModalType `json:"modal_type"`
+					SafeToApprove  bool                   `json:"safe_to_approve"`
+					Question       string                 `json:"question"`
+					Options        []string               `json:"options"`
+					SelectedOption *int                   `json:"selected_option"`
+					PendingCommand string                 `json:"pending_command"`
 				}{
 					HasModal:      hasModal,
+					Options:       []string{},
 					ModalType:     sessionstate.ModalNone,
 					SafeToApprove: false,
 				}
@@ -105,6 +111,10 @@ Examples:
 				if hasModal {
 					result.ModalType = state.Agent.Modal.Type
 					result.SafeToApprove = state.Agent.Modal.SafeToApprove
+					result.Question = state.Agent.Modal.Question
+					result.Options = state.Agent.Modal.Options
+					result.SelectedOption = state.Agent.Modal.SelectedOption
+					result.PendingCommand = state.Agent.Modal.PendingCommand
 				}
 
 				formatter := formatting.New(format)
@@ -127,7 +137,7 @@ Examples:
 	cmd.SilenceUsage = true
 
 	// Add command-specific flags
-	cmd.Flags().String("agent", "", "Agent to detect: claude (default), auto, or empty (generic)")
+	cmd.Flags().String("agent", "", "Agent to detect: claude (default), codex, or auto")
 
 	return cmd
 }
