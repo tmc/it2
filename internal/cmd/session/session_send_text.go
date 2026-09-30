@@ -23,6 +23,7 @@ import (
 	"github.com/tmc/it2/internal/formatting"
 	"github.com/tmc/it2/internal/plugins"
 	"github.com/tmc/it2/internal/sessionid"
+	"github.com/tmc/it2/internal/sessionstate"
 	pb "github.com/tmc/it2/proto"
 )
 
@@ -1123,6 +1124,18 @@ func runPreconditions(ctx context.Context, c *client.Client, sessionID, text str
 
 	for _, condition := range settings.requireConditions {
 		if condition == "" {
+			continue
+		}
+
+		if empty, ok := composerCondition(condition); ok {
+			checkCtx, cancel := context.WithTimeout(ctx, settings.requireTimeout)
+			err := waitForComposer(checkCtx, func(ctx context.Context) (sessionstate.Composer, error) {
+				return readComposer(ctx, c, sessionID)
+			}, empty, 100*time.Millisecond)
+			cancel()
+			if err != nil {
+				return &preconditionError{message: condition + ": " + err.Error()}
+			}
 			continue
 		}
 

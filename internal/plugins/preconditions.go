@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/tmc/it2/internal/embedded"
 )
 
 // PreConditionResult represents the result of a pre-condition check
@@ -291,6 +293,10 @@ func (m *PreConditionManager) findExecutable(conditionName string) string {
 		os.Getenv("HOME") + "/go/bin",
 		"/usr/local/bin",
 		"/opt/it2/plugins",
+	}
+
+	if dir, err := embedded.GetPluginsDir(); err == nil {
+		searchPaths = append(searchPaths, dir)
 	}
 
 	// Also check PATH

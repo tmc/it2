@@ -2,13 +2,11 @@ package session
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/tmc/it2/internal/cmdutil"
 	"github.com/tmc/it2/internal/completion"
 	"github.com/tmc/it2/internal/formatting"
-	"github.com/tmc/it2/internal/sessionstate"
 )
 
 func newComposerCommand() *cobra.Command {
@@ -31,16 +29,7 @@ func newComposerCommand() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("resolve session id: %w", err)
 			}
-			screen, err := c.GetScreenContentsWithStyles(ctx, id, false)
-			if err != nil {
-				return fmt.Errorf("read composer screen: %w", err)
-			}
-			var content strings.Builder
-			for _, line := range screen.GetContents() {
-				content.WriteString(formatting.ExpandLineText(line))
-				content.WriteByte('\n')
-			}
-			composer, err := sessionstate.ParseComposer(content.String())
+			composer, err := readComposer(ctx, c, id)
 			if err != nil {
 				return err
 			}
