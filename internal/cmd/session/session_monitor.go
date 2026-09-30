@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"os/signal"
 	"strings"
 	"syscall"
@@ -63,104 +62,45 @@ The command will run until interrupted (Ctrl+C).`, sessionEvents, globalEvents),
 			// TODO: implement --follow-children to auto-monitor child sessions
 			_ = cmd.Flags().Lookup("follow-children")
 
-			// Handle "all" keyword
-			for i, event := range eventTypes {
-				if event == "all" {
-					eventTypes = client.NotificationEventTypesAll()
-					break
-				}
-				eventTypes[i] = event
+			eventTypes, err := monitorEventTypes(eventTypes, followPrompts)
+			if err != nil {
+				return err
 			}
 
-			// Default event types if none specified
-			if len(eventTypes) == 0 {
-				if followPrompts {
-					eventTypes = []string{"prompt"}
-				} else {
-					eventTypes = []string{"prompt", "screen"}
-				}
-			}
-
-			// Use parent command flags if not set
-			if wsURL == "" {
-				wsURL = cmd.Parent().PersistentFlags().Lookup("url").Value.String()
-			}
-			if timeout == 0 {
-				timeout, _ = cmd.Parent().PersistentFlags().GetDuration("timeout")
-			}
-
-			ctx, cancel := context.WithCancel(context.Background())
+			ctx, cancel := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer cancel()
-			// TODO: best-effort unsubscribe on exit
 
-			// Handle interruption signals
-			sigChan := make(chan os.Signal, 1)
-			signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-			go func() {
-				<-sigChan
-				fmt.Fprintf(os.Stderr, "\nStopping monitor...\n")
-				cancel()
-			}()
-
+			setupCtx := ctx
+			setupCancel := func() {}
+			if timeout > 0 {
+				setupCtx, setupCancel = context.WithTimeout(ctx, timeout)
+			}
+			defer setupCancel()
 			c := client.New(wsURL)
-			if err := c.Connect(ctx); err != nil {
+			if err := c.Connect(setupCtx); err != nil {
 				return fmt.Errorf("failed to connect: %w", err)
 			}
 			defer c.Close()
 
 			// Resolve session ID if needed
-			sessionID, err := c.ResolveSessionID(ctx, sessionID)
+			sessionID, err = c.ResolveSessionID(setupCtx, sessionID)
 			if err != nil {
 				return fmt.Errorf("failed to resolve session ID: %w", err)
 			}
 
-			if !jsonOutput {
+			setupCancel()
+
+			if !jsonOutput && !verbose {
 				fmt.Printf("Monitoring session %s for events: %v\n", sessionID, eventTypes)
 				fmt.Printf("Press Ctrl+C to stop monitoring\n\n")
 			}
 
-			// Start monitoring based on event types
-			var promptChan <-chan *pb.PromptNotification
-
-			for _, eventType := range eventTypes {
-				switch eventType {
-				case "prompt":
-					promptChan, err = c.MonitorSession(ctx, sessionID, []string{"prompt"})
-					if err != nil {
-						return fmt.Errorf("failed to start prompt monitoring: %w", err)
-					}
-				case "keystroke":
-					err = c.SubscribeToKeystrokes(ctx, sessionID)
-					if err != nil {
-						return fmt.Errorf("failed to start keystroke monitoring: %w", err)
-					}
-				case "screen":
-					err = c.SubscribeToScreenUpdates(ctx, sessionID)
-					if err != nil {
-						return fmt.Errorf("failed to start screen monitoring: %w", err)
-					}
-				default:
-					return fmt.Errorf("unsupported event type: %s", eventType)
+			return monitorNotifications(ctx, c, sessionID, eventTypes, func(event string, notification *pb.Notification) error {
+				if prompt := notification.GetPromptNotification(); event == "prompt" && prompt != nil {
+					return handlePromptNotification(ctx, c, prompt, jsonOutput, includeOutput, verbose)
 				}
-			}
-
-			// Monitor events
-			for {
-				select {
-				case <-ctx.Done():
-					return nil
-				case promptNotif, ok := <-promptChan:
-					if !ok {
-						if !jsonOutput {
-							fmt.Println("Prompt monitoring channel closed")
-						}
-						return nil
-					}
-					if err := handlePromptNotification(ctx, c, promptNotif, jsonOutput, includeOutput, verbose); err != nil {
-						fmt.Fprintf(os.Stderr, "Error handling prompt notification: %v\n", err)
-					}
-				}
-			}
+				return writeMonitorNotification(cmd.OutOrStdout(), event, notification, jsonOutput || verbose)
+			})
 		},
 	}
 
