@@ -635,7 +635,7 @@ seen, submitted, revision (the screen checked before typing), and composer (null
 --if-screen compares a SHA-256 screen revision. Both checks and typing run
 inside an iTerm2 transaction. With confirmation enabled, submission uses a
 second transaction to check the latest observed screen before Enter. With
---skip-confirm, text and terminator are sent together in one transaction.
+--skip-confirm, text and terminator are separate requests in one transaction.
 A mismatch sends no input at that stage and exits 4.
 
 Exit Codes:
@@ -1113,7 +1113,7 @@ func sendWithoutConfirmation(ctx context.Context, c *client.Client, sessionID, t
 
 	var revision string
 	if opts.expectedComposer != nil || opts.expectedRevision != "" {
-		before, typed, err := conditionalSend(ctx, c, sessionID, text+opts.terminator, opts.expectedComposer, opts.expectedRevision)
+		before, typed, err := conditionalSend(ctx, c, sessionID, text, opts.expectedComposer, opts.expectedRevision, opts.terminator)
 		if err != nil {
 			var mismatch *preconditionError
 			if errors.As(err, &mismatch) && err == mismatch {

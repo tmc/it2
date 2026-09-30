@@ -133,7 +133,7 @@ func confirmTextDelivery(ctx context.Context, c deliveryClient, id, text string,
 		}
 		if conditional {
 			transactional := c.(transactionClient)
-			_, submitted, err := conditionalSend(ctx, transactional, id, opts.terminator, nil, observedRevision)
+			_, submitted, err := conditionalSend(ctx, transactional, id, opts.terminator, nil, observedRevision, "")
 			result.Submitted = submitted
 			if err != nil {
 				var mismatch *preconditionError

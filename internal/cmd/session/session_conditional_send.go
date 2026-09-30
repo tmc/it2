@@ -40,7 +40,7 @@ func changeTransaction(ctx context.Context, c transactionClient, begin bool) err
 	return nil
 }
 
-func conditionalSend(ctx context.Context, c transactionClient, id, text string, expectedComposer *string, expectedRevision string) (screen *pb.GetBufferResponse, typed bool, err error) {
+func conditionalSend(ctx context.Context, c transactionClient, id, text string, expectedComposer *string, expectedRevision, terminator string) (screen *pb.GetBufferResponse, typed bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	if err := changeTransaction(ctx, c, true); err != nil {
@@ -72,7 +72,13 @@ func conditionalSend(ctx context.Context, c transactionClient, id, text string, 
 	if err := c.SendText(ctx, id, text); err != nil {
 		return screen, false, fmt.Errorf("send conditional text: %w", err)
 	}
-	return screen, true, nil
+	typed = true
+	if terminator != "" {
+		if err := c.SendText(ctx, id, terminator); err != nil {
+			return screen, typed, fmt.Errorf("send conditional terminator: %w", err)
+		}
+	}
+	return screen, typed, nil
 }
 
 func initialDeliverySend(ctx context.Context, c deliveryClient, id, text string, opts confirmationOptions) (*pb.GetBufferResponse, bool, error) {
@@ -81,7 +87,7 @@ func initialDeliverySend(ctx context.Context, c deliveryClient, id, text string,
 		if !ok {
 			return nil, false, fmt.Errorf("conditional send requires transactions")
 		}
-		return conditionalSend(ctx, transactional, id, text, opts.expectedComposer, opts.expectedRevision)
+		return conditionalSend(ctx, transactional, id, text, opts.expectedComposer, opts.expectedRevision, "")
 	}
 	before, err := c.GetScreenContents(ctx, id)
 	if err != nil {

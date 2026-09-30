@@ -62,7 +62,7 @@ func TestConditionalSend(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &transactionStub{deliveryStub: &deliveryStub{screens: []string{tt.content}, readErr: tt.readErr, sendErr: tt.sendErr}, beginErr: tt.beginErr, endErr: tt.endErr}
-			_, typed, err := conditionalSend(context.Background(), c, "id", "new", tt.composer, tt.revision)
+			_, typed, err := conditionalSend(context.Background(), c, "id", "new", tt.composer, tt.revision, "")
 			if typed != tt.typed || (err != nil) != tt.fail {
 				t.Errorf("typed = %v, error = %v", typed, err)
 			}
@@ -165,11 +165,28 @@ func TestConditionalReleaseOnCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	c := &transactionStub{deliveryStub: &deliveryStub{screens: []string{"❯ "}}}
-	_, typed, err := conditionalSend(ctx, c, "id", "hello", strPtr(""), "")
+	_, typed, err := conditionalSend(ctx, c, "id", "hello", strPtr(""), "", "")
 	if !errors.Is(err, context.Canceled) || typed {
 		t.Errorf("typed = %v, error = %v", typed, err)
 	}
 	if want := []string{"begin", "read", "end"}; !reflect.DeepEqual(c.operations, want) {
+		t.Errorf("operations = %v, want %v", c.operations, want)
+	}
+}
+
+func TestConditionalTextAndTerminatorAreSeparateRequests(t *testing.T) {
+	c := &transactionStub{deliveryStub: &deliveryStub{screens: []string{"❯ "}}}
+	_, typed, err := conditionalSend(context.Background(), c, "id", "callback", strPtr(""), "", "\r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !typed {
+		t.Fatal("text not typed")
+	}
+	if want := []string{"callback", "\r"}; !reflect.DeepEqual(c.sends, want) {
+		t.Errorf("sends = %q, want %q", c.sends, want)
+	}
+	if want := []string{"begin", "read", "send", "send", "end"}; !reflect.DeepEqual(c.operations, want) {
 		t.Errorf("operations = %v, want %v", c.operations, want)
 	}
 }
