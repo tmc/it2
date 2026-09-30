@@ -284,3 +284,14 @@ func short(id string) string {
 	}
 	return id
 }
+
+// Harness returns the known agent process named by a process title or command
+// line, or an empty string when no agent is recognized.
+func Harness(process string) string {
+	for _, name := range knownAgents() {
+		if matchProcess(process, name) {
+			return name
+		}
+	}
+	return ""
+}

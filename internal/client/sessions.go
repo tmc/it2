@@ -5,11 +5,18 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"time"
 
 	pb "github.com/tmc/it2/proto"
 )
 
 type SessionInfo struct {
+	Harness         string     `json:"harness"`
+	AgentState      string     `json:"agent_state"`
+	IsAgent         bool       `json:"is_agent"`
+	Usable          bool       `json:"usable"`
+	ConversationID  string     `json:"conversation_id,omitempty"`
+	ConversationAt  *time.Time `json:"conversation_at,omitempty"`
 	SessionID       string
 	ShortID         string // First 8 characters of SessionID for easier reference
 	ParentSessionID string // Parent session ID if this is a split pane
@@ -37,7 +44,7 @@ type SessionInfo struct {
 
 // ListSessionsOptions controls optional session listing behaviour.
 type ListSessionsOptions struct {
-	IncludeBuried bool
+	IncludeBuried  bool
 	IncludeJobInfo bool // populate process info (pgrep, API calls per session); expensive with many sessions
 }
 

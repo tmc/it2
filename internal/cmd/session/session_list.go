@@ -16,7 +16,13 @@ func newListCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List all iTerm2 sessions",
-		Long:  `List iTerm2 sessions with optional filtering and output customization.`,
+		Long: `List iTerm2 sessions with optional filtering and output customization.
+
+Structured output includes harness (from process title), is_agent, agent_state
+(idle for ✳, working for ◐/◑, otherwise unknown), and usable (using --min-rows
+and --min-cols). conversation_id and conversation_at report the latest hook
+binding for recognized agents when available; this is recorded hook evidence,
+not a check that the conversation is still active.`,
 		Example: cmdutil.Doc(`
 			# List all sessions in table format (default: all sessions)
 			$ it2 session list

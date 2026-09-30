@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tmc/it2/internal/agentbind"
 	"github.com/tmc/it2/internal/client"
 	"github.com/tmc/it2/internal/formatting"
 	"github.com/tmc/it2/internal/panesize"
@@ -75,11 +76,7 @@ func (s *SharedListOperations) ListSessions(opts SharedListOptions) error {
 
 	var sessions []*client.SessionInfo
 	var err error
-	if opts.IncludeBuried {
-		sessions, err = s.client.ListSessionsWithOptions(s.ctx, client.ListSessionsOptions{IncludeBuried: true})
-	} else {
-		sessions, err = s.client.ListSessions(s.ctx)
-	}
+	sessions, err = s.client.ListSessionsWithOptions(s.ctx, client.ListSessionsOptions{IncludeBuried: opts.IncludeBuried, IncludeJobInfo: true})
 	if err != nil {
 		return fmt.Errorf("failed to list sessions: %w", err)
 	}
@@ -178,6 +175,10 @@ func (s *SharedListOperations) ListSessions(opts SharedListOptions) error {
 				plugins.GetMetricsStore().Save()
 			}
 		}
+	}
+
+	if err := enrichAgentFields(filteredSessions, opts.MinRows, opts.MinCols, agentbind.Latest); err != nil {
+		return err
 	}
 
 	// Format and output
