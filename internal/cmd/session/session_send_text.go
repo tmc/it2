@@ -29,10 +29,14 @@ import (
 
 // DeliveryResult represents the result of text delivery confirmation
 type DeliveryResult struct {
-	Status    string `json:"status"`
-	Message   string `json:"message"`
-	ExitCode  int    `json:"exit_code"`
-	Delivered bool   `json:"delivered"`
+	Status    string                 `json:"status"`
+	Message   string                 `json:"message"`
+	ExitCode  int                    `json:"exit_code"`
+	Delivered bool                   `json:"delivered"`
+	Typed     bool                   `json:"typed"`
+	Seen      bool                   `json:"seen"`
+	Submitted bool                   `json:"submitted"`
+	Composer  *sessionstate.Composer `json:"composer"`
 }
 
 // TemplateData represents the data available in send-text templates
@@ -89,6 +93,8 @@ func (e *preconditionError) Error() string {
 }
 
 type confirmationOptions struct {
+	submit                string
+	confirmationTimeout   time.Duration
 	terminator            string
 	delayBeforeTerminator time.Duration
 	delayBeforeCheck      time.Duration
@@ -105,6 +111,8 @@ type sendTextInput struct {
 }
 
 type sendTextSettings struct {
+	submit              string
+	confirmationTimeout time.Duration
 	template            string
 	confirm             bool
 	skipConfirm         bool
@@ -132,154 +140,9 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 		return fmt.Errorf("refusing to send text to the same session (src=%s dst=%s); use --allow-self to override", srcShort, dstShort)
 	}
 
-	var lastResult DeliveryResult
-	delayBeforeCheck := opts.delayBeforeCheck
-	if delayBeforeCheck < 0 {
-		delayBeforeCheck = 200 * time.Millisecond
-	}
-
-	for attempt := 0; attempt <= opts.maxRetries; attempt++ {
-		if attempt > 0 {
-			// Wait before retrying
-			if opts.format != "json" {
-				fmt.Fprintf(os.Stderr, "Retrying attempt %d/%d...\n", attempt, opts.maxRetries)
-			}
-			time.Sleep(opts.retryDelay)
-		}
-
-		// Get screen contents before sending
-		beforeResp, err := c.GetScreenContents(ctx, sessionID)
-		if err != nil {
-			return fmt.Errorf("failed to get initial screen contents: %w", err)
-		}
-
-		// Send the text
-		err = c.SendText(ctx, sessionID, text)
-		if err != nil {
-			return fmt.Errorf("failed to send text: %w", err)
-		}
-
-		// Wait briefly for the text to appear on screen
-		time.Sleep(delayBeforeCheck)
-
-		// Get screen contents after sending
-		afterResp, err := c.GetScreenContents(ctx, sessionID)
-		if err != nil {
-			return fmt.Errorf("failed to get post-send screen contents: %w", err)
-		}
-
-		// Compare screen contents to detect delivery
-		result := analyzeTextDelivery(beforeResp, afterResp, text, sessionID)
-
-		// Create result structure
-		switch result {
-		case "success":
-			if opts.terminator != "" {
-				if opts.delayBeforeTerminator > 0 {
-					time.Sleep(opts.delayBeforeTerminator)
-				}
-				if err := c.SendText(ctx, sessionID, opts.terminator); err != nil {
-					return fmt.Errorf("failed to send terminator: %w", err)
-				}
-			}
-			lastResult = DeliveryResult{
-				Status:    "success",
-				Message:   "Text delivered successfully",
-				ExitCode:  0,
-				Delivered: true,
-			}
-		case "tui-collapsed":
-			// TUI applications like Claude Code and Codex collapse long pastes into summaries.
-			if opts.terminator != "" {
-				if opts.delayBeforeTerminator > 0 {
-					time.Sleep(opts.delayBeforeTerminator)
-				}
-				if err := c.SendText(ctx, sessionID, opts.terminator); err != nil {
-					return fmt.Errorf("failed to send terminator: %w", err)
-				}
-			}
-			lastResult = DeliveryResult{
-				Status:    "success",
-				Message:   "Text delivered (TUI collapsed paste to summary)",
-				ExitCode:  0,
-				Delivered: true,
-			}
-		case "tui-tail":
-			// Composers like pi render only the end of a long message.
-			if opts.terminator != "" {
-				if opts.delayBeforeTerminator > 0 {
-					time.Sleep(opts.delayBeforeTerminator)
-				}
-				if err := c.SendText(ctx, sessionID, opts.terminator); err != nil {
-					return fmt.Errorf("failed to send terminator: %w", err)
-				}
-			}
-			lastResult = DeliveryResult{
-				Status:    "success",
-				Message:   "Text delivered (TUI rendered only the tail)",
-				ExitCode:  0,
-				Delivered: true,
-			}
-		case "partial":
-			message := "Text partially delivered (some characters may be missing); use 'it2 session get-screen' to check session state"
-			if opts.terminator != "" {
-				message += "; line terminator not sent"
-			}
-			lastResult = DeliveryResult{
-				Status:    "partial",
-				Message:   message,
-				ExitCode:  2,
-				Delivered: true,
-			}
-		case "unconfirmed":
-			message := "Could not confirm delivery; the text may have arrived (the session may be at a modal, busy, or rendering the text in a way it2 does not recognize) - use 'it2 session get-screen' to check before resending"
-			if opts.terminator != "" {
-				message += "; line terminator not sent"
-			}
-			lastResult = DeliveryResult{
-				Status:    "unconfirmed",
-				Message:   message,
-				ExitCode:  3,
-				Delivered: false,
-			}
-		case "modal-detected":
-			message := "Modal dialog detected - text sending blocked for safety"
-			if opts.terminator != "" {
-				message += "; line terminator not sent"
-			}
-			lastResult = DeliveryResult{
-				Status:    "modal-detected",
-				Message:   message,
-				ExitCode:  4,
-				Delivered: false,
-			}
-		default:
-			message := "Unable to confirm delivery (unexpected error)"
-			if opts.terminator != "" {
-				message += "; line terminator not sent"
-			}
-			lastResult = DeliveryResult{
-				Status:    "error",
-				Message:   message,
-				ExitCode:  1,
-				Delivered: false,
-			}
-		}
-
-		// If successful, break out of retry loop
-		if lastResult.ExitCode == 0 {
-			break
-		}
-
-		// Only retry on specific exit codes (2=partial, 3=unconfirmed)
-		if lastResult.ExitCode == 1 || attempt == opts.maxRetries {
-			break
-		}
-	}
-
-	// Add retry info to message if we retried
-	if opts.maxRetries > 0 {
-		lastResult.Message = fmt.Sprintf("%s (after %d attempt(s))", lastResult.Message, opts.maxRetries+1)
+	lastResult, err := confirmTextDelivery(ctx, c, sessionID, text, opts)
+	if err != nil {
+		return err
 	}
 
 	// Output result based on format
@@ -342,7 +205,7 @@ func analyzeTextDelivery(before, after *pb.GetBufferResponse, sentText, sessionI
 	}
 
 	// Calculate the delta (what changed)
-	diff := strings.Replace(afterStr, beforeStr, "", 1)
+	diff := changedScreenText(beforeStr, afterStr)
 
 	if debugDelivery {
 		fmt.Fprintf(os.Stderr, "  Delta: %q (%d chars)\n", truncate(diff, 150), len(diff))
@@ -350,12 +213,12 @@ func analyzeTextDelivery(before, after *pb.GetBufferResponse, sentText, sessionI
 	}
 
 	// Check for bracketed paste mode indicator (legacy check, kept for compatibility)
-	if strings.Contains(afterStr, "[Pasted text #") && strings.Contains(afterStr, "lines]") {
+	if strings.Contains(diff, "[Pasted text #") && strings.Contains(diff, "lines]") {
 		return "success"
 	}
 
 	// Level 1: Exact match (fastest path)
-	if strings.Contains(afterStr, cleanSentText) {
+	if cleanSentText != "" && strings.Contains(diff, cleanSentText) {
 		return "success"
 	}
 
@@ -752,19 +615,25 @@ Session Context Logging:
     [it2:send-text src=<source-session-id> dst=<destination-session-id>]
   This helps debug cross-session automation and prevents accidentally sending to the wrong session.
 
+Confirmation polls until --confirmation-timeout (default 2s). --retry adds
+confirmation windows, never another copy of the text. --submit=if-seen
+(default) withholds the terminator unless delivery is confirmed;
+--submit=always sends it even when confirmation fails. JSON includes typed,
+seen, submitted, and composer (null when the latest screen is unrecognized).
+
 Exit Codes:
   0 - Success (text delivered and confirmed)
   1 - Error (connection failure, invalid arguments, self-send without --allow-self)
-  2 - Partial delivery (some text delivered, retryable with --retry)
+  2 - Partial delivery (some text delivered; --retry rechecks without retyping)
   3 - Delivery not confirmed (the text may still have arrived; session may be
       busy, at a modal, or rendering the text unrecognizably; retryable with
-      --retry, but check the screen first so you do not send it twice)
+      --retry rechecks without retyping)
   4 - Not safe to send (modal detected, or an identity pre-condition failed)
 
 Troubleshooting:
 If you see "⚠ Text partially delivered" warnings:
   1. Use --skip-confirm to bypass verification (faster, no false positives)
-  2. Use --retry 3 to automatically retry on transient failures
+  2. Use --retry 3 to extend confirmation without retyping the message
   3. Use --require is-at-prompt,has-no-partial-input to ensure session is ready
   4. Set IT2_DEBUG_DELIVERY=1 to see detailed delivery diagnostics`,
 		Example: cmdutil.Doc(`
@@ -872,7 +741,9 @@ If you see "⚠ Text partially delivered" warnings:
 	cmd.Flags().Duration("require-timeout", 10*time.Second, "Timeout for pre-condition checks")
 	cmd.Flags().Bool("verbose", false, "Print pre-condition status messages")
 	cmd.Flags().Bool("skip-confirm", false, "Skip text delivery confirmation (confirmation is enabled by default)")
-	cmd.Flags().Int("retry", 0, "Number of retry attempts for failed deliveries (only retries on exit codes 2 and 3)")
+	cmd.Flags().Int("retry", 0, "Number of additional confirmation windows; never retypes text")
+	cmd.Flags().String("submit", "if-seen", "Submit policy: if-seen or always")
+	cmd.Flags().Duration("confirmation-timeout", 2*time.Second, "Time to poll for text in each confirmation window")
 	cmd.Flags().Duration("retry-delay", 1*time.Second, "Delay between retry attempts")
 	cmd.Flags().Bool("allow-self", false, "Allow sending text to the same session (disabled by default for safety)")
 
@@ -943,6 +814,8 @@ func runSendText(cmd *cobra.Command, args []string) error {
 
 	allowSelf, _ := cmd.Flags().GetBool("allow-self")
 	opts := confirmationOptions{
+		submit:                settings.submit,
+		confirmationTimeout:   settings.confirmationTimeout,
 		terminator:            settings.terminator,
 		delayBeforeTerminator: settings.delayBeforeTerm,
 		delayBeforeCheck:      settings.delayBeforeCheck,
@@ -1053,6 +926,14 @@ func parseSendTextInputFrom(cmd *cobra.Command, args []string, stdin io.Reader) 
 
 func gatherSendTextSettings(cmd *cobra.Command) (sendTextSettings, error) {
 	settings := sendTextSettings{}
+	settings.submit, _ = cmd.Flags().GetString("submit")
+	if settings.submit != "if-seen" && settings.submit != "always" {
+		return settings, fmt.Errorf("invalid submit policy %q", settings.submit)
+	}
+	settings.confirmationTimeout, _ = cmd.Flags().GetDuration("confirmation-timeout")
+	if settings.confirmationTimeout <= 0 {
+		return settings, fmt.Errorf("confirmation timeout must be positive")
+	}
 
 	settings.template, _ = cmd.Flags().GetString("template")
 	settings.confirm, _ = cmd.Flags().GetBool("confirm")
@@ -1065,6 +946,9 @@ func gatherSendTextSettings(cmd *cobra.Command) (sendTextSettings, error) {
 	settings.format, _ = cmd.Flags().GetString("format")
 	settings.retryCount, _ = cmd.Flags().GetInt("retry")
 	settings.retryDelay, _ = cmd.Flags().GetDuration("retry-delay")
+	if settings.retryCount < 0 || settings.retryDelay < 0 {
+		return settings, fmt.Errorf("retry count and delay must be nonnegative")
+	}
 
 	terminator, err := resolveTerminator(cmd)
 	if err != nil {
