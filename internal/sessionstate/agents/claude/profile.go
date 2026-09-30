@@ -79,12 +79,6 @@ func New() *Profile {
 				`(?i)(Enter.*:|Please enter|Input.*:)`,
 			},
 
-			// EditPrompts are prompts for accepting edits
-			EditPrompts: []string{
-				"⏵⏵ accept edits",
-				"shift+tab to cycle",
-			},
-
 			// UIFilters are Claude UI messages to filter out from partial text
 			UIFilters: []string{
 				"^Press up to",

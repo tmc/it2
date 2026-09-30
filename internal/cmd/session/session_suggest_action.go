@@ -27,7 +27,6 @@ func newSuggestActionCommand() *cobra.Command {
 Returns one of:
   - "continue" - Session has todos and is idle, should send "continue"
   - "tab" - Session has pending edits to accept
-  - "modal:approve" - Session needs modal auto-approval
   - "modal:review" - Session has modal requiring human review
   - "wait" - Session is actively working, should wait
   - "none" - No intervention needed
@@ -35,7 +34,7 @@ Returns one of:
 With --execute, performs the suggested action automatically.
 
 Exit codes:
-  0 - Actionable suggestion (continue, tab, modal:approve)
+  0 - Actionable suggestion (continue, tab)
   1 - Non-actionable (wait, none, modal:review)
 
 Examples:
@@ -49,7 +48,7 @@ Examples:
   action=$(it2 session suggest-action E0A8)
   case $action in
     continue) it2 session send-text E0A8 "continue" ;;
-    modal:approve) it2 session send-key E0A8 1 && it2 session send-key E0A8 Return ;;
+    modal:review) echo "human review required" ;;
   esac`,
 		Args:           cobra.RangeArgs(0, 1),
 		RequiresClient: true,
@@ -155,7 +154,7 @@ Examples:
 // isActionableSession returns true if the action should trigger an exit code 0
 func isActionableSession(action sessionstate.SuggestedAction) bool {
 	switch action {
-	case sessionstate.ActionContinue, sessionstate.ActionTab, sessionstate.ActionApprove:
+	case sessionstate.ActionContinue, sessionstate.ActionTab:
 		return true
 	default:
 		return false
@@ -175,14 +174,7 @@ func executeActionSession(c *client.Client, ctx context.Context, sessionID strin
 			return err
 		}
 	case sessionstate.ActionApprove:
-		// Send "1" for first option, then Enter
-		if err := c.SendText(ctx, sessionID, "1"); err != nil {
-			return err
-		}
-		enterCode := utils.MapKeyToCode("enter")
-		if err := c.SendText(ctx, sessionID, enterCode); err != nil {
-			return err
-		}
+		return fmt.Errorf("approval requires human review")
 	}
 	return nil
 }

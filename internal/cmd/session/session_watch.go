@@ -51,7 +51,6 @@ With --agent, enables agent-specific state detection:
   - Suggested action for each state
 
 With --auto-act, automatically executes suggested actions:
-  - Approves safe modals
   - Sends "continue" when idle with todos
   - Accepts pending edits
 

@@ -331,9 +331,6 @@ func SuggestAction(state *SessionState) SuggestedAction {
 
 	// Priority 1: Handle modals
 	if state.Agent.Modal != nil && state.Agent.Modal.Type != ModalNone {
-		if state.Agent.Modal.SafeToApprove {
-			return ActionApprove
-		}
 		return ActionReview
 	}
 
