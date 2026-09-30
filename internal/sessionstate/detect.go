@@ -254,35 +254,19 @@ func IsActiveGeneric(content string) bool {
 
 // GetPartialText extracts partial text from the prompt line.
 func GetPartialText(content string) *string {
-	lines := strings.Split(content, "\n")
-
-	// Find the last prompt line
-	var promptLine string
-	for i := len(lines) - 1; i >= 0; i-- {
-		line := strings.TrimSpace(lines[i])
-		if strings.HasPrefix(line, ">") {
-			promptLine = line
-			break
-		}
-	}
-
-	if promptLine == "" {
+	composer, err := ParseComposer(content)
+	if err != nil || composer.Empty {
 		return nil
 	}
-
-	// Extract text after the prompt
-	partial := strings.TrimPrefix(promptLine, ">")
-	partial = strings.TrimSpace(partial)
-
-	if partial == "" {
-		return nil
-	}
-
-	return &partial
+	return &composer.Text
 }
 
 // isAtPrompt checks if the session is at a clean prompt.
 func isAtPrompt(content string) bool {
+	if composer, err := ParseComposer(content); err == nil {
+		return composer.Empty
+	}
+
 	lines := strings.Split(content, "\n")
 
 	// Find the last non-empty line

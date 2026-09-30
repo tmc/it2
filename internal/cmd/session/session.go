@@ -277,6 +277,7 @@ func NewCommand() *cobra.Command {
 	getStateCmd := newGetStateCommand()
 	getStateCmd.Hidden = true
 	cmd.AddCommand(getStateCmd)
+	cmd.AddCommand(newComposerCommand())
 
 	isActiveCmd := newIsActiveCommand()
 	isActiveCmd.Hidden = true
