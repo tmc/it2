@@ -111,7 +111,7 @@ Supported special keys:
 			srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 			srcShort := sessionid.Shorten(srcSessionID)
 			dstShort := sessionid.Shorten(sessionID)
-			fmt.Fprintf(os.Stderr, "[it2:send-key src=%s dst=%s]\n", srcShort, dstShort)
+			sessionBanner("send-key", srcShort, dstShort)
 
 			// Check for self-send unless explicitly allowed
 			allowSelf, _ := cmd.Flags().GetBool("allow-self")

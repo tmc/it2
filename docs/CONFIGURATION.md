@@ -133,3 +133,16 @@ it2 --timeout 10s --format json auth check
 
 YAML duration values must use Go duration syntax. Boolean values should be
 `true` or `false`.
+
+## Session Context Banners
+
+Session commands print context banners such as
+`[it2:send-text src=12345678 dst=87654321]` to stderr. Set `IT2_NO_BANNER`
+to a nonempty value to suppress them when combining stdout and stderr:
+
+```bash
+IT2_NO_BANNER=1 it2 session get-screen E0A8 --format json
+```
+
+An unset or empty value keeps the default banners. Errors and other command
+status messages still go to stderr.

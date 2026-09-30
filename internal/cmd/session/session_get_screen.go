@@ -89,7 +89,7 @@ Examples:
 			srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 			srcShort := sessionid.Shorten(srcSessionID)
 			dstShort := sessionid.Shorten(sessionID)
-			fmt.Fprintf(os.Stderr, "[it2:get-screen src=%s dst=%s]\n", srcShort, dstShort)
+			sessionBanner("get-screen", srcShort, dstShort)
 
 			// Check for self-read and warn
 			allowSelf, _ := sc.GetCommand().Flags().GetBool("allow-self")
@@ -192,7 +192,7 @@ func getStructuredScreens(sc *cmdutil.StandardCommand, raw string) error {
 		}
 	}
 	captures, err := captureScreens(ctx, sessions, geometryAt, ids, sessionid.Normalize(os.Getenv("ITERM_SESSION_ID")), allowSelf, func(ctx context.Context, id string) (*pb.GetBufferResponse, error) {
-		fmt.Fprintf(os.Stderr, "[it2:get-screen src=%s dst=%s]\n", sessionid.Shorten(sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))), sessionid.Shorten(id))
+		sessionBanner("get-screen", sessionid.Shorten(sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))), sessionid.Shorten(id))
 		if !waitStable {
 			return c.GetScreenContents(ctx, id)
 		}

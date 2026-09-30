@@ -53,7 +53,7 @@ Examples:
 			srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 			srcShort := sessionid.Shorten(srcSessionID)
 			dstShort := sessionid.Shorten(sessionID)
-			fmt.Fprintf(os.Stderr, "[it2:claude-status src=%s dst=%s]\n", srcShort, dstShort)
+			sessionBanner("claude-status", srcShort, dstShort)
 
 			// Detect state with Claude detection
 			opts := sessionstate.DetectOptions{

@@ -66,7 +66,7 @@ Examples:
 			srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 			srcShort := sessionid.Shorten(srcSessionID)
 			dstShort := sessionid.Shorten(sessionID)
-			fmt.Fprintf(os.Stderr, "[it2:has-modal src=%s dst=%s]\n", srcShort, dstShort)
+			sessionBanner("has-modal", srcShort, dstShort)
 
 			// Get agent flag
 			agentName, _ := sc.GetCommand().Flags().GetString("agent")

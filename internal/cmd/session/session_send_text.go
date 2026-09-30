@@ -139,7 +139,7 @@ func sendTextWithConfirmation(ctx context.Context, c *client.Client, sessionID, 
 	srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 	srcShort := sessionid.Shorten(srcSessionID)
 	dstShort := sessionid.Shorten(sessionID)
-	fmt.Fprintf(os.Stderr, "[it2:send-text src=%s dst=%s]\n", srcShort, dstShort)
+	sessionBanner("send-text", srcShort, dstShort)
 
 	// Check for self-send unless explicitly allowed
 	if !opts.allowSelf && srcSessionID != "" && srcSessionID == sessionID {
@@ -1104,7 +1104,7 @@ func sendWithoutConfirmation(ctx context.Context, c *client.Client, sessionID, t
 	srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 	srcShort := sessionid.Shorten(srcSessionID)
 	dstShort := sessionid.Shorten(sessionID)
-	fmt.Fprintf(os.Stderr, "[it2:send-text src=%s dst=%s]\n", srcShort, dstShort)
+	sessionBanner("send-text", srcShort, dstShort)
 
 	// Check for self-send unless explicitly allowed
 	if !opts.allowSelf && srcSessionID != "" && srcSessionID == sessionID {

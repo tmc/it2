@@ -93,7 +93,7 @@ Examples:
 			srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 			srcShort := sessionid.Shorten(srcSessionID)
 			dstShort := sessionid.Shorten(sessionID)
-			fmt.Fprintf(os.Stderr, "[it2:watch src=%s dst=%s]\n", srcShort, dstShort)
+			sessionBanner("watch", srcShort, dstShort)
 
 			// Get flags
 			agentName, _ := sc.GetCommand().Flags().GetString("agent")

@@ -121,7 +121,7 @@ Stability options:
 			srcSessionID := sessionid.Normalize(os.Getenv("ITERM_SESSION_ID"))
 			srcShort := sessionid.Shorten(srcSessionID)
 			dstShort := sessionid.Shorten(sessionID)
-			fmt.Fprintf(os.Stderr, "[it2:get-buffer src=%s dst=%s]\n", srcShort, dstShort)
+			sessionBanner("get-buffer", srcShort, dstShort)
 
 			// Check for self-read and warn
 			allowSelf, _ := sc.GetCommand().Flags().GetBool("allow-self")
