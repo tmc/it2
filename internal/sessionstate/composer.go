@@ -19,10 +19,17 @@ var composerOption = regexp.MustCompile(`^[0-9]+\.\s`)
 // composer is recognized; an unreadable screen is not an empty composer.
 func ParseComposer(content string) (Composer, error) {
 	lines := strings.Split(content, "\n")
+	// Busy agents may leave the previous composer visible.
+	start := max(0, len(lines)-20)
+	for _, line := range lines[start:] {
+		if strings.Contains(strings.ToLower(line), "esc to interrupt") {
+			return Composer{}, fmt.Errorf("agent is working")
+		}
+	}
 	for i := len(lines) - 1; i >= 0; i-- {
 		line := strings.TrimSpace(lines[i])
 		for _, prompt := range []struct{ glyph, harness string }{
-			{"❯", "claude"}, {"›", "codex"}, {">", "unknown"},
+			{"❯", "claude"}, {"›", "codex"},
 		} {
 			if line != prompt.glyph && !strings.HasPrefix(line, prompt.glyph+" ") {
 				continue
@@ -31,15 +38,21 @@ func ParseComposer(content string) (Composer, error) {
 			if composerOption.MatchString(text) {
 				return Composer{}, fmt.Errorf("prompt is a numbered option")
 			}
-			// Wrapped input retains indentation. Stop at the blank line or border
-			// separating the composer from the agent's status footer.
+			// Only wrapped input and known composer footers may follow the
+			// prompt. Arbitrary output means this prompt is in the transcript.
+			footer := false
 			for _, continuation := range lines[i+1:] {
 				trimmed := strings.TrimSpace(continuation)
-				if trimmed == "" || strings.HasPrefix(trimmed, "─") || strings.HasPrefix(trimmed, "⏵") || strings.HasPrefix(trimmed, "?") {
-					break
+				if trimmed == "" || strings.HasPrefix(trimmed, "─") {
+					footer = true
+					continue
 				}
-				if !strings.HasPrefix(continuation, "  ") {
-					break
+				if strings.HasPrefix(trimmed, "⏵") || strings.HasPrefix(trimmed, "? for shortcuts") {
+					footer = true
+					continue
+				}
+				if footer || !strings.HasPrefix(continuation, "  ") {
+					return Composer{}, fmt.Errorf("output follows composer prompt")
 				}
 				text += "\n" + trimmed
 			}
