@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func writeStream(t *testing.T, home, sessionID, file, content string) {
@@ -25,7 +26,7 @@ func TestLatestReadsTheLastEvent(t *testing.T) {
 
 	writeStream(t, home, "PANE", "artifacts/claude-code-events.ndjson", strings.Join([]string{
 		`{"session_id":"OLD-CONVERSATION","hook_event_name":"SessionStart"}`,
-		`{"session_id":"NEW-CONVERSATION","transcript_path":"/tmp/t.jsonl","cwd":"/src","hook_event_name":"Stop","_it2":{"session_id":"PANE","timestamp":"2026-08-17T04:05:06.000Z"}}`,
+		`{"session_id":"NEW-CONVERSATION","transcript_path":"/tmp/t.jsonl","cwd":"/src","hook_event_name":"Stop","_it2":{"it2_sid":"PANE","ts":"2026-08-17T04:05:06.000Z"}}`,
 		"",
 	}, "\n"))
 
@@ -120,11 +121,18 @@ func TestPanes(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	writeStream(t, home, "PANE-A", "artifacts/claude-code-events.ndjson",
-		`{"session_id":"8ff1c2de-aaaa","_it2":{"timestamp":"2026-08-17T01:00:00.000Z"}}`+"\n")
+		`{"session_id":"8ff1c2de-aaaa","_it2":{"ts":"2026-08-17T01:00:00.000Z"}}`+"\n")
 	writeStream(t, home, "PANE-B", "artifacts/claude-code-events.ndjson",
-		`{"session_id":"8ff1c2de-aaaa","_it2":{"timestamp":"2026-08-17T02:00:00.000Z"}}`+"\n")
+		`{"session_id":"8ff1c2de-aaaa","_it2":{"ts":"2026-08-17T02:00:00.000Z"}}`+"\n")
 	writeStream(t, home, "PANE-C", "artifacts/claude-code-events.ndjson",
 		`{"session_id":"other-conversation"}`+"\n")
+
+	// Copying an old log must not make its conversation look newer.
+	path := filepath.Join(home, ".it2", "sessions", "PANE-A", "artifacts/claude-code-events.ndjson")
+	future := time.Now().Add(time.Hour)
+	if err := os.Chtimes(path, future, future); err != nil {
+		t.Fatal(err)
+	}
 
 	panes, err := Panes("8ff1c2de-aaaa")
 	if err != nil {

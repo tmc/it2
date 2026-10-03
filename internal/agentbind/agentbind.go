@@ -50,8 +50,8 @@ type event struct {
 	CWD            string `json:"cwd"`
 	HookEventName  string `json:"hook_event_name"`
 	IT2            struct {
-		SessionID string `json:"session_id"`
-		Timestamp string `json:"timestamp"`
+		SessionID string `json:"it2_sid"`
+		Timestamp string `json:"ts"`
 	} `json:"_it2"`
 }
 
