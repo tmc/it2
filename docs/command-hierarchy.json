@@ -395,6 +395,11 @@
             "path": "it2 notification monitor"
           },
           {
+            "name": "sink",
+            "short": "Append notifications to a file for later reconstruction",
+            "path": "it2 notification sink"
+          },
+          {
             "name": "status",
             "short": "Show notification subscription status",
             "path": "it2 notification status"
@@ -421,6 +426,11 @@
         "short": "Manage and run it2 plugins",
         "path": "it2 plugin",
         "subcommands": [
+          {
+            "name": "agent-hook",
+            "short": "Install it2 event-logging hooks into a coding agent",
+            "path": "it2 plugin agent-hook"
+          },
           {
             "name": "list",
             "short": "List discovered plugins",
@@ -599,6 +609,33 @@
         "path": "it2 session",
         "subcommands": [
           {
+            "name": "alias",
+            "short": "Bind durable names to sessions",
+            "path": "it2 session alias",
+            "subcommands": [
+              {
+                "name": "get",
+                "short": "Print the session a name is bound to",
+                "path": "it2 session alias get"
+              },
+              {
+                "name": "list",
+                "short": "List every alias and whether it still resolves",
+                "path": "it2 session alias list"
+              },
+              {
+                "name": "remove",
+                "short": "Drop a binding",
+                "path": "it2 session alias remove"
+              },
+              {
+                "name": "set",
+                "short": "Bind a name to a session",
+                "path": "it2 session alias set"
+              }
+            ]
+          },
+          {
             "name": "artifacts",
             "short": "Manage session artifact directories",
             "path": "it2 session artifacts",
@@ -658,6 +695,11 @@
             "path": "it2 session close"
           },
           {
+            "name": "composer",
+            "short": "Read the visible agent input draft",
+            "path": "it2 session composer"
+          },
+          {
             "name": "copy",
             "short": "Copy current selection to clipboard",
             "path": "it2 session copy"
@@ -666,6 +708,11 @@
             "name": "current",
             "short": "Show the current session ID",
             "path": "it2 session current"
+          },
+          {
+            "name": "find",
+            "short": "Find sessions by variable or agent conversation",
+            "path": "it2 session find"
           },
           {
             "name": "focus",
@@ -701,6 +748,11 @@
             "name": "has-shell-integration",
             "short": "Check if shell integration is enabled for a session",
             "path": "it2 session has-shell-integration"
+          },
+          {
+            "name": "jump",
+            "short": "Jump to the pane that best matches some text",
+            "path": "it2 session jump"
           },
           {
             "name": "list",
@@ -780,13 +832,18 @@
             ]
           },
           {
+            "name": "mark-stale",
+            "short": "Mark a session stale, optionally forwarding to where it moved",
+            "path": "it2 session mark-stale"
+          },
+          {
             "name": "monitor",
             "short": "Monitor session events in real-time",
             "path": "it2 session monitor"
           },
           {
             "name": "move",
-            "short": "Move a session to be a split pane next to another session",
+            "short": "Move a session next to another, or into a tab or window",
             "path": "it2 session move"
           },
           {
@@ -847,6 +904,11 @@
             "name": "resize",
             "short": "Resize a pane in a split layout",
             "path": "it2 session resize"
+          },
+          {
+            "name": "resolve",
+            "short": "Resolve a session id, process, or terminal to a full session ID",
+            "path": "it2 session resolve"
           },
           {
             "name": "restart",
@@ -924,6 +986,11 @@
                 "path": "it2 session title set"
               }
             ]
+          },
+          {
+            "name": "unmove",
+            "short": "Send a moved session back where it came from",
+            "path": "it2 session unmove"
           },
           {
             "name": "variable",
@@ -1474,6 +1541,33 @@
           "path": "it2 session",
           "subcommands": [
             {
+              "name": "alias",
+              "short": "Bind durable names to sessions",
+              "path": "it2 session alias",
+              "subcommands": [
+                {
+                  "name": "get",
+                  "short": "Print the session a name is bound to",
+                  "path": "it2 session alias get"
+                },
+                {
+                  "name": "list",
+                  "short": "List every alias and whether it still resolves",
+                  "path": "it2 session alias list"
+                },
+                {
+                  "name": "remove",
+                  "short": "Drop a binding",
+                  "path": "it2 session alias remove"
+                },
+                {
+                  "name": "set",
+                  "short": "Bind a name to a session",
+                  "path": "it2 session alias set"
+                }
+              ]
+            },
+            {
               "name": "artifacts",
               "short": "Manage session artifact directories",
               "path": "it2 session artifacts",
@@ -1533,6 +1627,11 @@
               "path": "it2 session close"
             },
             {
+              "name": "composer",
+              "short": "Read the visible agent input draft",
+              "path": "it2 session composer"
+            },
+            {
               "name": "copy",
               "short": "Copy current selection to clipboard",
               "path": "it2 session copy"
@@ -1541,6 +1640,11 @@
               "name": "current",
               "short": "Show the current session ID",
               "path": "it2 session current"
+            },
+            {
+              "name": "find",
+              "short": "Find sessions by variable or agent conversation",
+              "path": "it2 session find"
             },
             {
               "name": "focus",
@@ -1576,6 +1680,11 @@
               "name": "has-shell-integration",
               "short": "Check if shell integration is enabled for a session",
               "path": "it2 session has-shell-integration"
+            },
+            {
+              "name": "jump",
+              "short": "Jump to the pane that best matches some text",
+              "path": "it2 session jump"
             },
             {
               "name": "list",
@@ -1655,13 +1764,18 @@
               ]
             },
             {
+              "name": "mark-stale",
+              "short": "Mark a session stale, optionally forwarding to where it moved",
+              "path": "it2 session mark-stale"
+            },
+            {
               "name": "monitor",
               "short": "Monitor session events in real-time",
               "path": "it2 session monitor"
             },
             {
               "name": "move",
-              "short": "Move a session to be a split pane next to another session",
+              "short": "Move a session next to another, or into a tab or window",
               "path": "it2 session move"
             },
             {
@@ -1722,6 +1836,11 @@
               "name": "resize",
               "short": "Resize a pane in a split layout",
               "path": "it2 session resize"
+            },
+            {
+              "name": "resolve",
+              "short": "Resolve a session id, process, or terminal to a full session ID",
+              "path": "it2 session resolve"
             },
             {
               "name": "restart",
@@ -1799,6 +1918,11 @@
                   "path": "it2 session title set"
                 }
               ]
+            },
+            {
+              "name": "unmove",
+              "short": "Send a moved session back where it came from",
+              "path": "it2 session unmove"
             },
             {
               "name": "variable",
@@ -2235,6 +2359,11 @@
           "path": "it2 plugin",
           "subcommands": [
             {
+              "name": "agent-hook",
+              "short": "Install it2 event-logging hooks into a coding agent",
+              "path": "it2 plugin agent-hook"
+            },
+            {
               "name": "list",
               "short": "List discovered plugins",
               "path": "it2 plugin list"
@@ -2438,6 +2567,11 @@
               "name": "monitor",
               "short": "Monitor notifications in real-time",
               "path": "it2 notification monitor"
+            },
+            {
+              "name": "sink",
+              "short": "Append notifications to a file for later reconstruction",
+              "path": "it2 notification sink"
             },
             {
               "name": "status",
@@ -2668,5 +2802,5 @@
       ]
     }
   ],
-  "total_commands": 248
+  "total_commands": 261
 }
