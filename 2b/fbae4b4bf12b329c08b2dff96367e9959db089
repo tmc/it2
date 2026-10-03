@@ -1,2 +1,11 @@
 claude-code 2.1.257 · model claude-opus-5[1m] · tty not a tty · pid 1818 · ITERM_SESSION_ID=w14t1p4:3DBE3377-70C5-493C-B438-18BA36429485 · session=efec0029-e51b-43d3-9fea-22a7a6fab8c2
 Verified: fail-without-fix on styleToANSI table test; end-to-end capture of the go-iroh session statusline now yields 38;2;166;116;80, matching the emitting config.
+
+rewritten commit: 2bfbae4b4bf12b329c08b2dff96367e9959db089
+date: 2026-10-02T18:26:20-07:00
+agent: Codex
+claude-code version: not applicable
+model: GPT-6
+tty: tool host, not a tty
+pid: 18982
+ITERM_SESSION_ID: w16t0p1:153C776A-E067-4213-8A4D-31BD697A37A7
