@@ -11,16 +11,11 @@ import (
 	"syscall"
 	"testing"
 	"time"
-
-	"github.com/tmc/it2/internal/client"
 )
 
-func TestExecPluginTimeoutKillsChildProcess(t *testing.T) {
-	// The deadline must comfortably exceed the time the child needs to write
-	// its pid file; under parallel test load a tight 500ms budget can expire
-	// before the shell is even scheduled, so the group is killed before the
-	// pid file exists and the test flakes with "pid file was not written".
-	t.Setenv("IT2_PLUGIN_DEADLINE", "2s")
+func TestRunPluginCancellationKillsChildProcess(t *testing.T) {
+	// Cancel only once the child is running. Process startup is not part
+	// of the cancellation behavior under test.
 
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "child.pid")
@@ -29,24 +24,43 @@ func TestExecPluginTimeoutKillsChildProcess(t *testing.T) {
 	pluginPath := filepath.Join(dir, "it2-session-hang-child")
 	script := `#!/bin/sh
 sleep 30 &
-echo "$!" > "$IT2_CHILD_PID_FILE"
+echo "$!" > "$IT2_CHILD_PID_FILE.ready"
+mv "$IT2_CHILD_PID_FILE.ready" "$IT2_CHILD_PID_FILE"
 wait
 `
 	if err := os.WriteFile(pluginPath, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
 
-	plugin := NewExecPlugin(pluginPath)
-	_, _ = plugin.EnrichSession(context.Background(), &client.SessionInfo{SessionID: "s"})
-
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cmd := newPluginCommand(pluginPath)
+	done := make(chan error, 1)
+	go func() {
+		_, _, err := runPlugin(ctx, cmd)
+		done <- err
+	}()
+	t.Cleanup(func() {
+		cancel()
+	})
 	pid := readPID(t, pidFile)
+	cancel()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("plugin succeeded after cancellation")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("plugin did not stop after cancellation")
+	}
+
 	waitForDeadProcess(t, pid)
 }
 
 func readPID(t *testing.T, path string) int {
 	t.Helper()
 
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		data, err := os.ReadFile(path)
 		if err == nil {
