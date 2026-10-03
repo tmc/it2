@@ -43,6 +43,9 @@ func TestMatchName(t *testing.T) {
 		{"whole badge matches too", "CB4852D4\nhardware-drift", "CB4852D4\nhardware-drift", 3},
 		{"empty title", "", "it2", 0},
 		{"empty query", "it2", "", 0},
+		{"jump command title", "it2 jump boom", "boom", 0},
+		{"session jump command title", "/usr/local/bin/it2 session jump boom", "boom", 0},
+		{"badge keeps other lines", "it2 jump boom\nboom", "boom", 3},
 	}
 	for _, tt := range tests {
 		if got := matchName(tt.title, tt.query); got != tt.want {
@@ -52,7 +55,7 @@ func TestMatchName(t *testing.T) {
 }
 
 func TestMatchDirectory(t *testing.T) {
-	const repo = "/Volumes/tmc/go/src/github.com/tmc/it2"
+	const repo = "/src/github.com/tmc/it2"
 	tests := []struct {
 		name  string
 		dir   string
@@ -91,6 +94,15 @@ func TestScanLines(t *testing.T) {
 		{"case insensitive", []string{"BOOM"}, "boom", 0, true},
 		{"no match", []string{"a", "b"}, "boom", 0, false},
 		{"empty pane", nil, "boom", 0, false},
+		{"jump command", []string{`$ it2 jump boom`}, "boom", 0, false},
+		{"session jump command", []string{`$ it2 session jump boom`}, "boom", 0, false},
+		{"command path", []string{`user@host % /usr/local/bin/it2 jump "boom" --all`}, "boom", 0, false},
+		{"command tabs", []string{"$ it2\tjump\tboom"}, "boom", 0, false},
+		{"real output before command", []string{"boom", "$ it2 jump boom"}, "boom", 1, true},
+		{"real output after command", []string{"$ it2 jump boom", "boom"}, "boom", 0, true},
+		{"different command", []string{"$ it2 session send-text boom"}, "boom", 0, true},
+		{"similar command name", []string{"$ myit2 jump boom"}, "boom", 0, true},
+		{"similar subcommand", []string{"$ it2 jumping boom"}, "boom", 0, true},
 	}
 	for _, tt := range tests {
 		got, ok := scanLines(tt.lines, tt.query)

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -63,7 +64,7 @@ usually on its screen already. Pass --include-self to keep it.`,
 			$ it2 jump reviewer
 
 			# Jump to the pane working in a directory
-			$ it2 jump /Volumes/tmc/go/src/github.com/tmc/it2
+			$ it2 jump /src/github.com/tmc/it2
 
 			# Jump to the pane that printed an error
 			$ it2 jump "connection refused"
@@ -277,6 +278,9 @@ func matchName(label, query string) int {
 }
 
 func matchLine(label, query string) int {
+	if jumpCommandLine.MatchString(label) {
+		return 0
+	}
 	label, query = strings.ToLower(strings.TrimSpace(label)), strings.ToLower(query)
 	switch {
 	case label == "" || query == "":
@@ -309,12 +313,17 @@ func matchDirectory(dir, query string) bool {
 	return dir == ancestor || strings.HasPrefix(dir, ancestor+"/")
 }
 
-// lastMatch returns the index of the last line containing the query, and
-// whether there was one.
+// jumpCommandLine recognizes both spellings, including commands shown after a
+// shell prompt or invoked by path. Their arguments are search history, not
+// evidence that a pane is working on the query.
+var jumpCommandLine = regexp.MustCompile(`(?:^|[\s/;|&()])it2\s+(?:session\s+)?jump(?:\s|$)`)
+
+// lastMatch returns the index of the last line containing the query outside a
+// jump command, and whether there was one.
 func lastMatch(lines []string, query string) (int, bool) {
 	query = strings.ToLower(query)
 	for i := len(lines) - 1; i >= 0; i-- {
-		if strings.Contains(strings.ToLower(lines[i]), query) {
+		if !jumpCommandLine.MatchString(lines[i]) && strings.Contains(strings.ToLower(lines[i]), query) {
 			return i, true
 		}
 	}
