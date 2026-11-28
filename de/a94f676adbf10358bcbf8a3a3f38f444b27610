@@ -1,1 +1,3 @@
 commit=418ec705c06adf021ab84e8f377430dba97f144d date=2026-11-28T09:24:21Z agent=claude-code subagent=rex-routing model=claude-opus-5-5 swarm=20261127-rex-swarm
+
+rebased: commit=dea94f676adbf10358bcbf8a3a3f38f444b27610 onto=6e2a704a date=2026-11-28T09:27:56Z
