@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -86,5 +87,26 @@ func TestRequireFeature(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSessionNotePropertyGate(t *testing.T) {
+	for _, version := range []ProtocolVersion{{}, {1, 19}, {1, 20}} {
+		c := New("")
+		c.protocolVersion = version
+		_, getErr := c.GetSessionProperty(context.Background(), "session", "session_note")
+		setErr := c.SetSessionProperty(context.Background(), "session", "session_note", `{"text":""}`)
+		for _, err := range []error{getErr, setErr} {
+			if err == nil {
+				t.Fatal("unconnected property request succeeded")
+			}
+			if version.AtLeast(ProtocolVersion{1, 20}) {
+				if !strings.Contains(err.Error(), "not connected") {
+					t.Fatalf("supported gate: %v", err)
+				}
+			} else if !strings.Contains(err.Error(), "1.20") {
+				t.Fatalf("unsupported gate: %v", err)
+			}
+		}
 	}
 }

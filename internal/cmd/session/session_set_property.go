@@ -18,6 +18,10 @@ func newSetPropertyCommand() *cobra.Command {
 		Short: "Set a session property value",
 		Long: `Set a session property value.
 
+Session Notes accept a partial JSON object containing text, visible, or collapsed.
+Omitted fields remain unchanged; an empty text value clears the note.
+Requires iTerm2 API protocol 1.20 or later.
+
 The value will be automatically converted to the appropriate JSON format based on the property type.
 
 Common session properties that can be set:
@@ -142,6 +146,15 @@ func formatValueAsJSON(property, value string) (string, error) {
 			return fmt.Sprintf("%d", i), nil
 		}
 		return "", fmt.Errorf("invalid numeric value '%s' for property '%s'", value, property)
+	}
+
+	// Session Note updates are partial JSON objects; the server retains omitted fields.
+	if property == "session_note" {
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(value), &obj); err != nil || len(obj) == 0 {
+			return "", fmt.Errorf("session_note requires a non-empty JSON object")
+		}
+		return value, nil
 	}
 
 	// Handle object properties (like grid_size)

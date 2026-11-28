@@ -72,6 +72,9 @@ type Feature struct {
 // Features it2 uses conditionally, with the protocol version that introduced
 // each. See the X-iTerm2-Protocol-Version history in iTermWebSocketConnection.m.
 var (
+	// Session Notes use the existing property messages, starting in 1.20.
+	featureSessionNote = Feature{"session notes", ProtocolVersion{1, 20}}
+
 	// FeatureExcludedSubranges is GetPromptResponse.excluded_subranges.
 	FeatureExcludedSubranges = Feature{"prompt excluded subranges", ProtocolVersion{1, 15}}
 

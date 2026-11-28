@@ -474,6 +474,11 @@ func (c *Client) GetPromptByID(ctx context.Context, sessionID, promptID string) 
 
 // GetSessionProperty gets a session property value
 func (c *Client) GetSessionProperty(ctx context.Context, sessionID, property string) (string, error) {
+	if property == "session_note" {
+		if err := c.RequireFeature(featureSessionNote); err != nil {
+			return "", err
+		}
+	}
 	msg := &pb.ClientOriginatedMessage{
 		Submessage: &pb.ClientOriginatedMessage_GetPropertyRequest{
 			GetPropertyRequest: &pb.GetPropertyRequest{
@@ -502,6 +507,11 @@ func (c *Client) GetSessionProperty(ctx context.Context, sessionID, property str
 
 // SetSessionProperty sets a session property value
 func (c *Client) SetSessionProperty(ctx context.Context, sessionID, property, value string) error {
+	if property == "session_note" {
+		if err := c.RequireFeature(featureSessionNote); err != nil {
+			return err
+		}
+	}
 	msg := &pb.ClientOriginatedMessage{
 		Submessage: &pb.ClientOriginatedMessage_SetPropertyRequest{
 			SetPropertyRequest: &pb.SetPropertyRequest{

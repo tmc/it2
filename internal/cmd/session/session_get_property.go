@@ -21,6 +21,7 @@ Available session properties:
   - grid_size: Grid size information {width, height}
   - buried: Whether session is buried (0/1)
   - number_of_lines: Line information {first_visible, overflow, grid, history}
+  - session_note: Note state {text, visible, collapsed} (API protocol 1.20+)
 
 Use --list to see detailed property information.`,
 		Example: cmdutil.Doc(`
@@ -115,6 +116,7 @@ func listSessionProperties() error {
 		{"grid_size", "object", "Grid size information {width, height}"},
 		{"buried", "number", "Whether session is buried (0/1)"},
 		{"number_of_lines", "object", "Line information {first_visible, overflow, grid, history}"},
+		{"session_note", "object", "Session Note {text, visible, collapsed}; API protocol 1.20+"},
 	}
 
 	fmt.Println("Available session properties:")
