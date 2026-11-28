@@ -10,6 +10,7 @@ windows, text, profiles, and notifications.
 
 - [Quick Start Guide](QUICKSTART.md) - Get up and running in minutes
 - [Configuration](CONFIGURATION.md) - Configure it2 for your environment
+- [Native Session Status and Clippings](NATIVE_SESSION_STATUS.md) - Native API compatibility and examples
 - [Examples](EXAMPLES.md) - Practical examples and use cases
 - [Automation Cookbook](AUTOMATION_COOKBOOK.md) - Recipes for common automation tasks
 

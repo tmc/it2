@@ -646,6 +646,9 @@ func init() {
 	rootCmd.AddCommand(prompt.NewCommand())
 	rootCmd.AddCommand(selection.NewCommand())
 	rootCmd.AddCommand(session.NewCommand())
+	setStatusCmd := session.NewSetStatusCommand()
+	setStatusCmd.GroupID = "shortcuts"
+	rootCmd.AddCommand(setStatusCmd)
 	rootCmd.AddCommand(shell.NewCommand())
 	rootCmd.AddCommand(statusbar.NewCommand())
 	rootCmd.AddCommand(subscribe.NewCommand())

@@ -180,6 +180,9 @@ It supports both traditional flat command syntax and intuitive hierarchical navi
 	sessionCmd := session.NewCommand()
 	sessionCmd.GroupID = "core"
 	rootCmd.AddCommand(sessionCmd)
+	setStatusCmd := session.NewSetStatusCommand()
+	setStatusCmd.GroupID = "shortcuts"
+	rootCmd.AddCommand(setStatusCmd)
 
 	tabCmd := tab.NewCommand()
 	tabCmd.GroupID = "core"

@@ -59,6 +59,12 @@ func NewCommand() *cobra.Command {
 		Title: "Monitoring & Information Commands:",
 	})
 
+	for _, name := range []string{"set-status", "get-status", "get-background-tasks", "add-clipping", "archive-clippings"} {
+		nativeCmd := newNativeSessionCommand(name)
+		nativeCmd.GroupID = "properties"
+		cmd.AddCommand(nativeCmd)
+	}
+
 	// Session Management Commands
 	listCmd := newListCommand()
 	listCmd.GroupID = "management"

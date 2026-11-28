@@ -609,6 +609,11 @@
         "path": "it2 session",
         "subcommands": [
           {
+            "name": "add-clipping",
+            "short": "Add a native session clipping",
+            "path": "it2 session add-clipping"
+          },
+          {
             "name": "alias",
             "short": "Bind durable names to sessions",
             "path": "it2 session alias",
@@ -634,6 +639,11 @@
                 "path": "it2 session alias set"
               }
             ]
+          },
+          {
+            "name": "archive-clippings",
+            "short": "Archive native session clippings",
+            "path": "it2 session archive-clippings"
           },
           {
             "name": "artifacts",
@@ -725,6 +735,11 @@
             "path": "it2 session focused"
           },
           {
+            "name": "get-background-tasks",
+            "short": "Print the native background task count",
+            "path": "it2 session get-background-tasks"
+          },
+          {
             "name": "get-buffer",
             "short": "Get buffer contents of a session",
             "path": "it2 session get-buffer"
@@ -743,6 +758,11 @@
             "name": "get-screen",
             "short": "Get current screen contents of a session",
             "path": "it2 session get-screen"
+          },
+          {
+            "name": "get-status",
+            "short": "Print the raw native session status as JSON",
+            "path": "it2 session get-status"
           },
           {
             "name": "has-shell-integration",
@@ -941,6 +961,11 @@
             "path": "it2 session send-text"
           },
           {
+            "name": "set-status",
+            "short": "Set the native session status",
+            "path": "it2 session set-status"
+          },
+          {
             "name": "split",
             "short": "Split a session pane",
             "path": "it2 session split"
@@ -1025,6 +1050,11 @@
             "path": "it2 session watch"
           }
         ]
+      },
+      {
+        "name": "set-status",
+        "short": "Set the native session status",
+        "path": "it2 set-status"
       },
       {
         "name": "setup",
@@ -1398,6 +1428,11 @@
           "path": "it2 get-screen"
         },
         {
+          "name": "set-status",
+          "short": "Set the native session status",
+          "path": "it2 set-status"
+        },
+        {
           "name": "split",
           "short": "Split a session pane (shortcut for session split)",
           "path": "it2 split"
@@ -1541,6 +1576,11 @@
           "path": "it2 session",
           "subcommands": [
             {
+              "name": "add-clipping",
+              "short": "Add a native session clipping",
+              "path": "it2 session add-clipping"
+            },
+            {
               "name": "alias",
               "short": "Bind durable names to sessions",
               "path": "it2 session alias",
@@ -1566,6 +1606,11 @@
                   "path": "it2 session alias set"
                 }
               ]
+            },
+            {
+              "name": "archive-clippings",
+              "short": "Archive native session clippings",
+              "path": "it2 session archive-clippings"
             },
             {
               "name": "artifacts",
@@ -1657,6 +1702,11 @@
               "path": "it2 session focused"
             },
             {
+              "name": "get-background-tasks",
+              "short": "Print the native background task count",
+              "path": "it2 session get-background-tasks"
+            },
+            {
               "name": "get-buffer",
               "short": "Get buffer contents of a session",
               "path": "it2 session get-buffer"
@@ -1675,6 +1725,11 @@
               "name": "get-screen",
               "short": "Get current screen contents of a session",
               "path": "it2 session get-screen"
+            },
+            {
+              "name": "get-status",
+              "short": "Print the raw native session status as JSON",
+              "path": "it2 session get-status"
             },
             {
               "name": "has-shell-integration",
@@ -1871,6 +1926,11 @@
               "name": "send-text",
               "short": "Send text to a session as if typed",
               "path": "it2 session send-text"
+            },
+            {
+              "name": "set-status",
+              "short": "Set the native session status",
+              "path": "it2 session set-status"
             },
             {
               "name": "split",
@@ -2802,5 +2862,5 @@
       ]
     }
   ],
-  "total_commands": 261
+  "total_commands": 267
 }
