@@ -3,6 +3,7 @@ package main
 //go:generate go run . --hierarchy --doc-path ../../docs
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -92,6 +93,7 @@ func run(args []string) error {
 	manPage := flags.BoolP("man-page", "", false, "Generate manual pages")
 	website := flags.BoolP("website", "", false, "Generate website pages")
 	hierarchy := flags.BoolP("hierarchy", "", false, "Generate command hierarchy file")
+	checkHierarchy := flags.Bool("check-hierarchy", false, "Check the command hierarchy without writing files")
 	hierarchyFormat := flags.StringP("hierarchy-format", "", "json", "Hierarchy file format (json, yaml)")
 	dir := flags.StringP("doc-path", "", "", "Path directory where you want generate doc files")
 	help := flags.BoolP("help", "h", false, "Help about any command")
@@ -111,6 +113,13 @@ func run(args []string) error {
 
 	// Create the root command with all subcommands
 	rootCmd := createRootCommand()
+
+	if *checkHierarchy {
+		if *website || *manPage || *hierarchy {
+			return fmt.Errorf("--check-hierarchy cannot be combined with generation flags")
+		}
+		return checkHierarchyFile(rootCmd, *dir, *hierarchyFormat)
+	}
 
 	if err := os.MkdirAll(*dir, 0755); err != nil {
 		return err
@@ -324,27 +333,41 @@ func linkHandler(name string) string {
 	return fmt.Sprintf("./%s", name)
 }
 
-// generateHierarchyFile creates a JSON file with the command hierarchy
-func generateHierarchyFile(rootCmd *cobra.Command, dir, format string) error {
-	hierarchy := buildCommandHierarchy(rootCmd)
-
-	var filename string
-	var data []byte
-	var err error
-
-	switch format {
-	case "json":
-		filename = filepath.Join(dir, "command-hierarchy.json")
-		data, err = json.MarshalIndent(hierarchy, "", "  ")
-	default:
-		return fmt.Errorf("unsupported hierarchy format: %s", format)
+// hierarchyData returns the deterministic command inventory.
+func hierarchyData(rootCmd *cobra.Command, format string) ([]byte, error) {
+	if format != "json" {
+		return nil, fmt.Errorf("unsupported hierarchy format: %s", format)
 	}
-
+	data, err := json.MarshalIndent(buildCommandHierarchy(rootCmd), "", "  ")
 	if err != nil {
-		return fmt.Errorf("failed to marshal hierarchy: %w", err)
+		return nil, fmt.Errorf("marshal hierarchy: %w", err)
 	}
+	return data, nil
+}
 
-	return os.WriteFile(filename, data, 0644)
+// generateHierarchyFile creates a JSON file with the command hierarchy.
+func generateHierarchyFile(rootCmd *cobra.Command, dir, format string) error {
+	data, err := hierarchyData(rootCmd, format)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "command-hierarchy.json"), data, 0644)
+}
+
+func checkHierarchyFile(rootCmd *cobra.Command, dir, format string) error {
+	want, err := hierarchyData(rootCmd, format)
+	if err != nil {
+		return err
+	}
+	name := filepath.Join(dir, "command-hierarchy.json")
+	got, err := os.ReadFile(name)
+	if err != nil {
+		return fmt.Errorf("read hierarchy: %w", err)
+	}
+	if !bytes.Equal(got, want) {
+		return fmt.Errorf("%s is stale; run make gen-docs", name)
+	}
+	return nil
 }
 
 // buildCommandHierarchy builds the command hierarchy structure

@@ -66,7 +66,9 @@ render-docs: gen-docs
 	cd docs && md2html -templates templates/ -allow-unsafe -vet -html=. -index=README.md -html-ext=html
 
 # Check generated pages and local links. The hierarchy is a pure function of the
-# command tree, so a diff here means the checked-in copy is stale.
-check-docs: render-docs
-	git diff --exit-code -- docs/command-hierarchy.json
+# command tree. Compare before rendering so stale input is never repaired by
+# the check, and valid uncommitted updates do not depend on Git HEAD.
+check-docs:
+	go run ./cmd/gen-docs --check-hierarchy --doc-path ./docs
+	$(MAKE) render-docs
 	go run ./cmd/docs-check
