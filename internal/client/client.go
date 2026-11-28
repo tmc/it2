@@ -446,10 +446,12 @@ func (c *Client) InvokeFunction(ctx context.Context, invocation string, sessionI
 			if statusPtr := disposition.Error.Status; statusPtr != nil {
 				statusName = pb.InvokeFunctionResponse_Status_name[int32(*statusPtr)]
 			}
-			return nil, fmt.Errorf("function invocation error: %s: %s",
-				statusName,
-				disposition.Error.GetErrorReason())
+			return nil, &FunctionError{Status: statusName, Reason: disposition.Error.GetErrorReason()}
 		case *pb.InvokeFunctionResponse_Success_:
+			// Older built-ins may return no value.
+			if disposition.Success.GetJsonResult() == "" {
+				return nil, nil
+			}
 			// Parse JSON result
 			var result interface{}
 			if err := json.Unmarshal([]byte(disposition.Success.GetJsonResult()), &result); err != nil {
