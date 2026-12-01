@@ -242,12 +242,12 @@ func (c *Client) formatConnectionError(err error) error {
 		}
 
 		// Everything looks good but still connection refused - rare case
-		return fmt.Errorf("iTerm2 API server is not responding.\n\niTerm2 is running, API is enabled, and socket exists, but connection failed.\n\nTry:\n  1. Restart iTerm2\n  2. Wait 5-10 seconds after starting iTerm2\n  3. Check Console.app for iTerm2 API errors")
+		return fmt.Errorf("iTerm2 API server is not responding: %w\n\niTerm2 is running, API is enabled, and socket exists, but connection failed.\n\nTry:\n  1. Restart iTerm2\n  2. Wait 5-10 seconds after starting iTerm2\n  3. Check Console.app for iTerm2 API errors", err)
 	}
 
 	// Timeout errors
 	if strings.Contains(errMsg, "timeout") || strings.Contains(errMsg, "deadline exceeded") {
-		return fmt.Errorf("connection timed out.\n\nTry:\n  - Increasing timeout with --timeout flag\n  - Checking if iTerm2 is responsive\n  - Running 'it2 auth status' to verify API is enabled")
+		return fmt.Errorf("connection timed out: %w\n\nTry:\n  - Increasing timeout with --timeout flag\n  - Checking if iTerm2 is responsive\n  - Running 'it2 auth status' to verify API is enabled", err)
 	}
 
 	// Return error as-is for other cases
