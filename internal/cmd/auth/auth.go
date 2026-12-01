@@ -30,7 +30,7 @@ func newRequestCommand() *cobra.Command {
 		Use:   "request",
 		Short: "Request authentication from iTerm2",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return auth.RequestAuthentication()
+			return auth.RequestAuthentication(cmd.Context())
 		},
 	}
 }

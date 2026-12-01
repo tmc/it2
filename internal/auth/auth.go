@@ -1,12 +1,14 @@
 package auth
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // CheckAutomationEnabled checks if iTerm2 automation is properly enabled
@@ -57,8 +59,9 @@ Alternatively, if you want to disable authentication entirely:
   https://iterm2.com/python-api-auth.html`
 }
 
-// RequestAuthentication requests cookie and key from iTerm2 via AppleScript
-func RequestAuthentication() error {
+// RequestAuthentication requests cookie and key from iTerm2 via AppleScript.
+// The request blocks on iTerm2's main thread, so it is bounded by ctx.
+func RequestAuthentication(ctx context.Context) error {
 	// Check if authentication is disabled
 	if AuthDisabled() {
 		return nil
@@ -76,8 +79,12 @@ func RequestAuthentication() error {
 	script := fmt.Sprintf(`tell application "iTerm2" to request cookie and key for app named "%s"`, scriptName)
 
 	// Execute the AppleScript
-	cmd := exec.Command("osascript", "-e", script)
+	cmd := exec.CommandContext(ctx, "osascript", "-e", script)
+	cmd.WaitDelay = 100 * time.Millisecond
 	output, err := cmd.Output()
+	if ctx.Err() != nil {
+		return fmt.Errorf("request authentication from iTerm2: %w", ctx.Err())
+	}
 	if err != nil {
 		// Check if it's just stderr output with the credentials
 		if exitErr, ok := err.(*exec.ExitError); ok {

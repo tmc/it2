@@ -78,7 +78,7 @@ func runSetup() error {
 	if auth.HasAuthentication() {
 		fmt.Fprintln(os.Stderr, "      Authentication is already configured.")
 	} else {
-		if err := auth.RequestAuthentication(); err != nil {
+		if err := auth.RequestAuthentication(ctx); err != nil {
 			fmt.Fprintln(os.Stderr, "      Warning: could not get authentication automatically.")
 			fmt.Fprintln(os.Stderr, "      iTerm2 may prompt you to allow API access.")
 			fmt.Fprintf(os.Stderr, "      (%v)\n", err)

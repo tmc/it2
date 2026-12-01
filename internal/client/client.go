@@ -68,13 +68,16 @@ func (c *Client) buildHeaders() http.Header {
 }
 
 // requestAuth dynamically requests authentication from iTerm2
-func (c *Client) requestAuth() {
-	// Use the centralized auth package instead of inline osascript
-	if err := auth.RequestAuthentication(); err != nil && c.debug {
-		fmt.Fprintf(os.Stderr, "Failed to get auth: %v\n", err)
-	} else if c.debug {
-		fmt.Fprintf(os.Stderr, "Auth credentials obtained successfully\n")
+func (c *Client) requestAuth(ctx context.Context) error {
+	err := auth.RequestAuthentication(ctx)
+	if c.debug {
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to get auth: %v\n", err)
+		} else {
+			fmt.Fprintf(os.Stderr, "Auth credentials obtained successfully\n")
+		}
 	}
+	return err
 }
 
 func (c *Client) Connect(ctx context.Context) error {
@@ -119,7 +122,12 @@ func (c *Client) Connect(ctx context.Context) error {
 				if c.debug {
 					fmt.Fprintf(os.Stderr, "No auth credentials found, requesting from iTerm2...\n")
 				}
-				c.requestAuth()
+				// A request that ran out the deadline means iTerm2 is
+				// not answering; dialing would only fail with a less
+				// specific error.
+				if err := c.requestAuth(ctx); err != nil && ctx.Err() != nil {
+					return c.formatConnectionError(err)
+				}
 			}
 
 			if err := c.connectUnixSocket(ctx, socketPath); err == nil {
