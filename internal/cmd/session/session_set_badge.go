@@ -4,29 +4,22 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/tmc/it2/internal/cmdutil"
 	"github.com/tmc/it2/internal/completion"
-	"github.com/tmc/it2/internal/validate"
 )
 
 func newSetBadgeCommand() *cobra.Command {
 	template := cmdutil.CommandTemplate{
-		Use:            "set-badge [<session-id>] <badge>",
-		Short:          "Set the badge of a session",
-		Long:           "Set the badge of a session. If no session ID is provided, uses the current session from $ITERM_SESSION_ID. The badge is displayed as an overlay on the session.",
+		Use:   "set-badge [<session-id>] <badge>",
+		Short: "Set the badge of a session",
+		Long: `Set the badge of a session. If no session ID is provided, uses the current session from $ITERM_SESSION_ID. The badge is displayed as an overlay on the session.
+
+An empty badge clears it, as does clear-badge:
+
+  it2 session set-badge ""
+  it2 session clear-badge`,
 		Args:           cobra.RangeArgs(1, 2),
 		RequiresClient: true,
 		SupportsFormat: true,
 		ValidArgsFunc:  completion.SessionIDCompletion,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			// Validate badge is not empty (it's either args[0] or args[1])
-			badgeIdx := 0
-			if len(args) == 2 {
-				badgeIdx = 1
-			}
-			if err := validate.NonEmpty(args[badgeIdx], "badge"); err != nil {
-				return err
-			}
-			return nil
-		},
 		RunE: func(sc *cmdutil.StandardCommand, args []string) error {
 			var sessionID, badge string
 			if len(args) == 2 {
@@ -43,7 +36,7 @@ func newSetBadgeCommand() *cobra.Command {
 				return sc.ReportError("resolve session ID", err)
 			}
 
-			// Set the session badge
+			// An empty badge clears it.
 			err = sc.GetClient().SetSessionBadge(sc.GetContext(), sessionID, badge)
 			if err != nil {
 				return sc.ReportError("set session badge", err)
@@ -59,6 +52,10 @@ func newSetBadgeCommand() *cobra.Command {
 				return sc.FormatOutput(result)
 			}
 
+			if badge == "" {
+				sc.ReportSuccess("Successfully cleared badge of session %s", sessionID)
+				return nil
+			}
 			sc.ReportSuccess("Successfully set badge of session %s to: %s", sessionID, badge)
 			return nil
 		},
